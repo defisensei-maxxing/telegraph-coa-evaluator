@@ -2,7 +2,7 @@
 # Register the CONTRACT_OBLIGATION_AUDIT adapter on Telegraph testnet (Ethereum Sepolia).
 # Run in Google Cloud Shell or any Linux/macOS terminal:
 #   bash <(curl -fsSL https://raw.githubusercontent.com/defisensei-maxxing/telegraph-coa-evaluator/main/deploy/register.sh)
-# Your private key is read with a hidden prompt, kept only in memory, and never written to disk.
+# Uses ~/coa-wallet.key if present (testnet wallet), otherwise asks for a key with a hidden prompt.
 set -euo pipefail
 export PATH="$HOME/.foundry/bin:$PATH"
 if ! command -v cast >/dev/null; then
@@ -32,17 +32,34 @@ REPLY=$(curl -fsS -m 60 -X POST "$RUNNABLE_URL" -H 'Content-Type: application/js
 echo "$REPLY" | grep -q "${EXPECTED_HASH#0x}" || { echo "STOP: endpoint did not report the expected adapter hash: $REPLY"; exit 1; }
 echo "    OK endpoint live and serving this adapter"
 
-read -rsp "3/6 Paste your TESTNET wallet private key (hidden, not saved): " KEY; echo
+KEY_FILE="${KEY_FILE:-$HOME/coa-wallet.key}"
+if [ -f "$KEY_FILE" ]; then
+  KEY=$(tr -d '[:space:]' < "$KEY_FILE"); echo "3/6 Using the testnet wallet key in $KEY_FILE"
+else
+  read -rsp "3/6 Paste your TESTNET wallet private key (hidden, not saved): " KEY; echo
+fi
 ADDR=$(cast wallet address --private-key "$KEY")
 FEE_ADDRESS="${FEE_ADDRESS:-$ADDR}"
 echo "    Wallet:      $ADDR"
 echo "    Fee address: $FEE_ADDRESS"
 
-echo "4/6 Checking Sepolia balances..."
+echo "4/6 Checking Sepolia balances (waiting for gas if needed)..."
+for i in $(seq 1 30); do
+  WEI=$(cast balance "$ADDR" --rpc-url "$RPC")
+  [ "$WEI" != "0" ] && break
+  echo "    no Sepolia ETH yet, waiting 10s ($i/30)"; sleep 10
+done
+[ "$WEI" != "0" ] || { echo "STOP: wallet $ADDR has no Sepolia ETH for gas."; exit 1; }
 ETH=$(cast balance "$ADDR" --rpc-url "$RPC" --ether)
 USDC_BAL=$(cast call "$USDC" "balanceOf(address)(uint256)" "$ADDR" --rpc-url "$RPC" | awk '{print $1}')
 echo "    Sepolia ETH: $ETH   Test USDC (6 dp): $USDC_BAL"
-if [ "$USDC_BAL" -lt "$BOND" ]; then echo "STOP: need at least 5 test USDC (5000000) for the bond."; exit 1; fi
+if [ "$USDC_BAL" -lt "$BOND" ]; then
+  echo "    Minting 10 test USDC (anyone can mint this test token)..."
+  cast send "$USDC" "mint(address,uint256)" "$ADDR" 10000000 --rpc-url "$RPC" --private-key "$KEY" >/dev/null
+  USDC_BAL=$(cast call "$USDC" "balanceOf(address)(uint256)" "$ADDR" --rpc-url "$RPC" | awk '{print $1}')
+  echo "    Test USDC now: $USDC_BAL"
+  [ "$USDC_BAL" -ge "$BOND" ] || { echo "STOP: mint did not give enough test USDC."; exit 1; }
+fi
 ALLOW=$(cast call "$USDC" "allowance(address,address)(uint256)" "$ADDR" "$DIAMOND" --rpc-url "$RPC" | awk '{print $1}')
 if [ "$ALLOW" -lt "$BOND" ]; then
   echo "    Approving the 5 USDC bond..."
