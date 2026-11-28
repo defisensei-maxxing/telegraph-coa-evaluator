@@ -12,7 +12,7 @@ Telegraph Hackathon Season II · Evaluators track · Telegraph testnet (Ethereum
 - **Runnable URL (v3):** https://34-39-1-153.sslip.io/v3/runnable
 - Earlier v2 registration, kept for the record: 307 · https://sepolia.etherscan.io/tx/0x45f5636fbb50b9e1e4b9d48b6a8158ea5973e4a90aed01fa211ba8c2de9c1222
 - **Network:** Telegraph testnet. This is not a mainnet or production claim. Status after registration depends on the node's checks.
-- **Cost to run:** one Google Cloud e2-standard-4 VM (about £0.11/hour) plus the refundable $5 test-USDC bond.
+- **Cost to run:** one Google Cloud e2-standard-4 VM (about £0.11/hour) plus a refundable test-USDC bond (0.1 USDC per registration on Etherscan).
 
 ## Public summary (about 130 words)
 
