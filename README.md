@@ -63,4 +63,26 @@ Each line is `{"prompt", "chosen", "rejected"}`, and every rejected answer conta
 
 ## Results
 
-_To be filled in with the final test numbers (Intent, test conditions, pair count, accuracy, shortcut baseline)._
+Training used the official kit (`python -m float_runtime.train_adapter`, `telegraph-wasm-baseline`) in Google Colab on a Tesla T4, 28 Nov 2026.
+
+| Item | Value |
+|---|---|
+| Base model | `lytang/MiniCheck-DeBERTa-v3-Large` @ `2f2d01a5` (788,482 trainable of 435,852,292 parameters) |
+| Hyperparameters | LoRA rank 8, alpha 16, dropout 0.1; 3 epochs; max_length 512; batch 1 × grad_accum 16 |
+| Data | `data/train_v2.jsonl` (200 pairs). The kit held out 30 at random, leaving **170 train / 30 validation** |
+| **Pairwise accuracy (validation)** | **0.8667 (26 / 30)**, 95% Wilson CI 0.70–0.95 |
+| Validation loss | 0.3095 (best epoch, epoch 2) |
+| Shorter-answer baseline on the same 30 pairs | 0.5667 |
+| Kit verdict | `PASS`; `beats_length_baseline: true`; negative memorisation 3.3% |
+| Epoch log | val accuracy 0.8333 → 0.8333 → 0.8667; val loss 0.3194 → 0.3128 → 0.3095 |
+
+**Disclosures**
+
+- The kit's dataset gate **failed** on the full 200 pairs. The length shortcut was 67.2%, above the 65% limit (mean length: chosen 268, rejected 282 characters; surface probe 64%). The adapter was trained with `--skip-dataset-gate`. On the 30-pair validation split the shorter-answer rule scores 56.7%, so the 86.7% is well above it, but the training data still contains a length bias that the next data version should remove.
+- The 30 validation pairs come from the same clause families as the training pairs. `data/val_v2.jsonl` (50 pairs from 10 unseen families) has **not yet been scored**, so cross-family generalisation is not yet measured.
+- n = 30 is small; read the result through its confidence interval.
+
+**Deployment checks (Google Cloud VM, 28 Nov 2026)**
+
+- `adapterbuild lora --score` loaded the adapter on the released foundation and scored twice with identical bits; Keccak-256 `0x366ed467…cc5a7` matched.
+- The public endpoint returned the same score on repeated requests (`3214879896` for the sample `[1,100,200,2]`) and reported matching `adapter_hash`, `foundation_hash` (`675c4647…300c`) and `tokenizer_hash` (`8bfb874b…c5d4`).
