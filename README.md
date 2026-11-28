@@ -17,6 +17,26 @@ A LoRA adapter for the `CONTRACT_OBLIGATION_AUDIT` judgment Intent. It scores co
 | LoRA | rank 8, alpha 16, targets `attn.query`, `attn.value`; 2-class reward head |
 | Max tokens | 512 |
 
+## Registration (Telegraph testnet, Ethereum Sepolia)
+
+| Field | Value |
+|---|---|
+| Intent | `CONTRACT_OBLIGATION_AUDIT` |
+| registrationId | `307` (returned by the dry run of the same call) |
+| Transaction | [`0x45f5636f…c1222`](https://sepolia.etherscan.io/tx/0x45f5636fbb50b9e1e4b9d48b6a8158ea5973e4a90aed01fa211ba8c2de9c1222), block 12231696, status success |
+| Author / fee address | `0xeC598CcD98291c77471291061b55c7ccc1f22Ab3` |
+| wasmUrl | pinned raw URL of `CONTRACT_OBLIGATION_AUDIT.safetensors` at commit `3d0e250` |
+| Runnable URL | `https://34-39-1-153.sslip.io/runnable` (Google Cloud e2-standard-4, europe-west2, `adapterexec` behind Caddy) |
+| Registered | 2026-11-28, about 18:24 UTC |
+
+Registration is not the same as being Active: the node still runs its compatibility checks and the hidden competition against the incumbent.
+
+## Reproduce the runnable endpoint
+
+- `deploy/create.sh`: run in Google Cloud Shell. Creates the static IP, firewall rule and VM.
+- `deploy/setup.sh`: runs at VM boot. Builds the official kit, downloads and verifies the foundation, validates the adapter with `adapterbuild lora --score`, then serves it.
+- `deploy/register.sh`: guided `registerWasm`. Checks both hashes, does a dry run, then registers only after confirmation.
+
 ## Rubric
 
 A strong audit:
