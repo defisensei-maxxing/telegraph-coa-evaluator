@@ -1,4 +1,5 @@
-import json, random, datetime as dt, statistics, sys
+import json, random, datetime as dt, statistics, sys, os
+OUTDIR = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data')
 
 ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
 TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
@@ -564,7 +565,7 @@ def stats(rows, label):
 train = build(TRAIN, 200, 11); val = build(VAL, 50, 99, longer_target=0.3)
 stats(train, "train"); stats(val, "val")
 for name, rows in [("train", train), ("val", val)]:
-    with open(f"/home/claude/coa_{name}_v2.jsonl", "w") as f:
+    with open(os.path.join(OUTDIR, f"{name}_v2.jsonl"), "w") as f:
         for x in rows: f.write(json.dumps({k: x[k] for k in ("prompt","chosen","rejected")}, ensure_ascii=False) + "\n")
-    with open(f"/home/claude/coa_{name}_v2_errtags.jsonl", "w") as f:
+    with open(os.path.join(OUTDIR, f"{name}_v2_errtags.jsonl"), "w") as f:
         for x in rows: f.write(json.dumps({"prompt": x["prompt"][:80], "error": x["_err"]}) + "\n")

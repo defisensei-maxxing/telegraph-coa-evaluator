@@ -18,7 +18,7 @@ Telegraph Hackathon Season II · Evaluators track · Telegraph testnet (Ethereum
 
 Contract audits fail in quiet ways. An answer can look clean and still name the wrong party, drop a condition, start a deadline clock on the wrong day, or invent a remedy the clause never grants. This adapter teaches Telegraph's MiniCheck-DeBERTa evaluator to prefer the audit that matches the clause over a fluent one with a single decisive error.
 
-It is a rank-8 LoRA adapter for the `CONTRACT_OBLIGATION_AUDIT` judgment Intent, trained on 292 length-balanced preference pairs from 30 clause families. It passes the kit's dataset gate: a pick-the-shorter-answer rule scores 50.3%. It reaches **83.7% pairwise accuracy** on the kit's held-out split (36/43, baseline 55.8%) and **76%** on 50 pairs from 10 clause families it never saw. It is registered on Telegraph testnet (registrationId 308) with a live, deterministic runnable endpoint.
+It is a rank-8 LoRA adapter for the `CONTRACT_OBLIGATION_AUDIT` judgment Intent, trained on length-balanced preference pairs from 30 clause families (292 in the file; the kit used 249 for training and held out 43). It passes the kit's dataset gate: a pick-the-shorter-answer rule scores 50.3%. It reaches **83.7% pairwise accuracy** on the kit's held-out split (36/43, baseline 55.8%) and **76%** on 50 pairs from 10 clause families it never saw. It is registered on Telegraph testnet (registrationId 308) with a live, deterministic runnable endpoint.
 
 ## Demo script (about 3 minutes)
 

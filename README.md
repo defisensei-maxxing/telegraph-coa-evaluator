@@ -34,6 +34,53 @@ Author / fee address: `0xeC598CcD98291c77471291061b55c7ccc1f22Ab3`. Both runnabl
 - `deploy/add_v3.sh`: validates v3 the same way and serves it at `/v3/runnable`.
 - `deploy/register.sh`, `deploy/register_v3.sh`: guided `registerWasm`. Checks hashes and the endpoint, does a dry run, then registers only after confirmation.
 
+## Quick verify (2 minutes, no setup)
+
+**Network:** Telegraph testnet on Ethereum Sepolia (chain ID 11155111). Nothing here runs on mainnet.
+
+1. Check the served file is the registered one:
+   ```bash
+   curl -sL https://raw.githubusercontent.com/defisensei-maxxing/telegraph-coa-evaluator/a690b7ad160e32f3fb6d69143eb1e848dcad405c/v3/CONTRACT_OBLIGATION_AUDIT.safetensors -o v3.safetensors
+   sha256sum v3.safetensors        # 298e62ea3764f7c93d76b04029e3e1a6c65f54f54269b88bd1f7995910d6c8b9
+   cast keccak < v3.safetensors    # 0xca0ab5817e54ba5930becce6b63b30d8a844878eb2e3d0608f385ffe6fbbba74
+   ```
+2. Call the live runnable endpoint (sample request):
+   ```bash
+   curl -s -X POST https://34-39-1-153.sslip.io/v3/runnable -H 'Content-Type: application/json' \
+     -d '{"batch":[{"tokens":[1,100,200,2]}],"foundation_hash":"p","adapter_hash":"p","tokenizer_hash":"p"}'
+   ```
+   Expected result (identical on every call):
+   ```json
+   {"adapter_hash":"ca0ab5817e54ba5930becce6b63b30d8a844878eb2e3d0608f385ffe6fbbba74","foundation_hash":"675c4647469e021e184631ad5bf2b68ca518fcdc192100eee439a420a757300c","results":[{"score":3214843303}],"tokenizer_hash":"8bfb874b90f3b3ea9481289bf351eef77462f0935f526ea107f53789708cc5d4"}
+   ```
+   The hash fields are returned only when the request includes them, as Telegraph's node does. The endpoint stays up for the judging period.
+3. Check the registration on Etherscan: [registrationId 308 transaction](https://sepolia.etherscan.io/tx/0x0fed7f1317cb06e79a023b4ecbf8dc50818684d0729a5457de21d58b6a643694).
+
+**Regenerate the data:** `python3 scripts/gen_v3.py /tmp/out` reproduces `data/train_v3.jsonl` byte for byte (Python 3, standard library only). `scripts/gen_v2.py` does the same for `train_v2` and `val_v2`.
+
+**Retrain:** in Google Colab (T4) with the official kit:
+```
+git clone https://github.com/telegraphprotocol/telegraph-wasm-baseline && cd telegraph-wasm-baseline
+pip install -q -r requirements.txt && bash scripts/download-foundation.sh
+python -m float_runtime.train_adapter --intent CONTRACT_OBLIGATION_AUDIT --data train_v3.jsonl --out runs/COA_v3
+python tools/minicheck/export_adapter.py --peft runs/COA_v3/adapter --intent CONTRACT_OBLIGATION_AUDIT --class judgment --manifest foundation/foundation.json --max-tokens 512 --out runs/COA_v3/CONTRACT_OBLIGATION_AUDIT.safetensors
+```
+A retrained file will not be byte-identical, because GPU training is not bit-deterministic. The published file is the one validated and registered above.
+
+## Costs
+
+- One Google Cloud e2-standard-4 VM (europe-west2) runs both runnables, at about £0.11 an hour.
+- Training took about 8 minutes on a Colab T4 (18:36 to 18:44 UTC in the v3 log), plus the base-model download.
+- On-chain: Sepolia gas plus a test-USDC registration bond. Etherscan shows 0.1 USDC per registration. The bond is refundable on deregistration.
+
+## Reused components and licences
+
+- [telegraph-wasm-baseline](https://github.com/telegraphprotocol/telegraph-wasm-baseline) (MIT): the training kit, exporter, `adapterbuild` and `adapterexec`, used unmodified.
+- [lytang/MiniCheck-DeBERTa-v3-Large](https://huggingface.co/lytang/MiniCheck-DeBERTa-v3-Large) @ `2f2d01a5`: the pinned base model, used through the kit. See its model card for licence terms.
+- Telegraph's released foundation `minicheck-deberta-v3-large` (hash `675c4647…`): used at validation and serving time.
+- Caddy for HTTPS, Foundry `cast` for registration, Google Cloud Compute Engine for hosting.
+- Everything else (clause families, pairs, generators, deploy and registration scripts) was written for this entry during Season II.
+
 ## Rubric
 
 A strong audit:

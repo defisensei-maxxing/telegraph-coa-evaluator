@@ -65,7 +65,7 @@ if [ "$USDC_BAL" -lt "$BOND" ]; then
 fi
 ALLOW=$(cast call "$USDC" "allowance(address,address)(uint256)" "$ADDR" "$DIAMOND" --rpc-url "$RPC" | awk '{print $1}')
 if [ "$ALLOW" -lt "$BOND" ]; then
-  echo "    Approving the 5 USDC bond..."
+  echo "    Approving the registration bond (allowance up to 5 test USDC)."
   cast send "$USDC" "approve(address,uint256)" "$DIAMOND" "$BOND" --rpc-url "$RPC" --private-key "$KEY" >/dev/null
   for i in $(seq 1 12); do
     ALLOW=$(cast call "$USDC" "allowance(address,address)(uint256)" "$ADDR" "$DIAMOND" --rpc-url "$RPC" | awk '{print $1}')
