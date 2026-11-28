@@ -11,7 +11,7 @@ A LoRA adapter (current version: **v3**) for the `CONTRACT_OBLIGATION_AUDIT` jud
 | File | `v3/CONTRACT_OBLIGATION_AUDIT.safetensors` | `CONTRACT_OBLIGATION_AUDIT.safetensors` |
 | Keccak-256 | `0xca0ab5817e54ba5930becce6b63b30d8a844878eb2e3d0608f385ffe6fbbba74` | `0x366ed467b6c82e51701d9948719e33bb53f54f893f5a383318e7a224b37cc5a7` |
 | SHA-256 | `298e62ea3764f7c93d76b04029e3e1a6c65f54f54269b88bd1f7995910d6c8b9` | `c45f86d06a60117667966cfd918019ab9d484a869b659c874d6fc1fd3d46f8eb` |
-| Training data | `data/train_v3.jsonl` (292 pairs, length-balanced) | `data/train_v2.jsonl` (200 pairs) |
+| Training data | `data/train_v3.jsonl` (292 pairs, length-balanced; the kit trains on 249 and holds out 43) | `data/train_v2.jsonl` (200 pairs) |
 | Dataset gate | **PASS** | FAIL (trained with `--skip-dataset-gate`) |
 
 Both: 3,162,936 bytes · ABI `lora-v2`, class `judgment` · foundation `minicheck-deberta-v3-large` (`675c4647…300c`) · LoRA rank 8, alpha 16, targets `attn.query`, `attn.value` · max 512 tokens.
