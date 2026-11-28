@@ -56,7 +56,10 @@ echo "    Sepolia ETH: $ETH   Test USDC (6 dp): $USDC_BAL"
 if [ "$USDC_BAL" -lt "$BOND" ]; then
   echo "    Minting 10 test USDC (anyone can mint this test token)..."
   cast send "$USDC" "mint(address,uint256)" "$ADDR" 10000000 --rpc-url "$RPC" --private-key "$KEY" >/dev/null
-  USDC_BAL=$(cast call "$USDC" "balanceOf(address)(uint256)" "$ADDR" --rpc-url "$RPC" | awk '{print $1}')
+  for i in $(seq 1 12); do
+    USDC_BAL=$(cast call "$USDC" "balanceOf(address)(uint256)" "$ADDR" --rpc-url "$RPC" | awk '{print $1}')
+    [ "$USDC_BAL" -ge "$BOND" ] && break; sleep 5
+  done
   echo "    Test USDC now: $USDC_BAL"
   [ "$USDC_BAL" -ge "$BOND" ] || { echo "STOP: mint did not give enough test USDC."; exit 1; }
 fi
@@ -64,7 +67,11 @@ ALLOW=$(cast call "$USDC" "allowance(address,address)(uint256)" "$ADDR" "$DIAMON
 if [ "$ALLOW" -lt "$BOND" ]; then
   echo "    Approving the 5 USDC bond..."
   cast send "$USDC" "approve(address,uint256)" "$DIAMOND" "$BOND" --rpc-url "$RPC" --private-key "$KEY" >/dev/null
-  echo "    Approved"
+  for i in $(seq 1 12); do
+    ALLOW=$(cast call "$USDC" "allowance(address,address)(uint256)" "$ADDR" "$DIAMOND" --rpc-url "$RPC" | awk '{print $1}')
+    [ "$ALLOW" -ge "$BOND" ] && break; sleep 5
+  done
+  echo "    Approved (allowance $ALLOW)"
 else
   echo "    Bond already approved"
 fi
