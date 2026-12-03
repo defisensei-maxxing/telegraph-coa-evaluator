@@ -29,7 +29,7 @@ def score(endpoint, tok, texts):
 
 def main():
     pairs_path, out_path = sys.argv[1], sys.argv[2]
-    endpoint = sys.argv[3] if len(sys.argv) > 3 else "http://127.0.0.1:8081/v3/runnable"
+    endpoint = sys.argv[3] if len(sys.argv) > 3 else "https://34-39-1-153.sslip.io/v3/runnable"
     tok = Tokenizer.from_file(TOK)
     tok.enable_truncation(MAX_LEN)
     pairs = [json.loads(l) for l in open(pairs_path) if l.strip()]
