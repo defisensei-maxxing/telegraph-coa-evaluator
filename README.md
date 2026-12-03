@@ -143,3 +143,7 @@ CI = 95% Wilson interval. The cross-family numbers were produced with the kit's 
 
 - **v3:** `adapterbuild lora --score` stage1 true, scored twice with identical bits (`0xc02b887a`), Keccak `0xca0ab581…bba74`. The public `/v3/runnable` endpoint returned `3214843303` on repeated requests and reported matching adapter, foundation and tokenizer hashes.
 - **v2:** the same checks passed, with Keccak `0x366ed467…cc5a7` and score `3214879896`.
+
+### Cross-test on another team's live miner (3 Dec)
+
+Praman Desk's Miner #6314 sent 8 live `CONTRACT_OBLIGATION_AUDIT_GENERAL` answers. Each was paired with a one-error copy and scored by evaluator 308 on the live endpoint. **Result: 3 of 8** pairs ranked correctly. The adapter caught a large invented-facts error but was close to indifferent to single-number or single-party edits in the miner's output format. Pipeline check on the 50 unseen-family pairs reproduced the kit's 38/50. Full table, method and limits: [`data/crosstest/RESULTS.md`](data/crosstest/RESULTS.md).

@@ -1,0 +1,104 @@
+{
+ "pairs": 8,
+ "correct": 3,
+ "accuracy": 0.375,
+ "adapter_hash": "ca0ab5817e54ba5930becce6b63b30d8a844878eb2e3d0608f385ffe6fbbba74",
+ "endpoint": "https://34-39-1-153.sslip.io/v3/runnable",
+ "run_date_utc": "2026-12-03",
+ "pipeline_check": {
+  "file": "data/val_v2.jsonl",
+  "correct": 38,
+  "pairs": 50,
+  "note": "matches the kit's 0.76 cross-family result, so formatting and tokenization match the kit"
+ },
+ "source": {
+  "provider": "Praman Desk (VishAlgoDev / antikunpiece)",
+  "miner": "#6314",
+  "endpoint": "/api/miner/contract-obligation",
+  "file": "evidence/go-hard-sensei-8-cases.json",
+  "repo": "https://github.com/VishAlgoDev/praman-desk",
+  "commit": "1c718d9bfa04a038ff473e21c2b170c656afec37"
+ },
+ "rows": [
+  {
+   "id": "C1",
+   "error_type": "miscounted deadline",
+   "score_chosen": -3.1747031211853027,
+   "score_rejected": -3.160627841949463,
+   "margin": -0.014075279235839844,
+   "correct": false,
+   "tokens_chosen": 188,
+   "tokens_rejected": 188
+  },
+  {
+   "id": "C2",
+   "error_type": "wrong clock start",
+   "score_chosen": -3.7664239406585693,
+   "score_rejected": -3.906893253326416,
+   "margin": 0.14046931266784668,
+   "correct": true,
+   "tokens_chosen": 213,
+   "tokens_rejected": 213
+  },
+  {
+   "id": "C3",
+   "error_type": "wrong party",
+   "score_chosen": -3.7711362838745117,
+   "score_rejected": -3.732592821121216,
+   "margin": -0.0385434627532959,
+   "correct": false,
+   "tokens_chosen": 180,
+   "tokens_rejected": 180
+  },
+  {
+   "id": "C4",
+   "error_type": "dropped condition",
+   "score_chosen": -3.974090814590454,
+   "score_rejected": -3.9121451377868652,
+   "margin": -0.06194567680358887,
+   "correct": false,
+   "tokens_chosen": 141,
+   "tokens_rejected": 135
+  },
+  {
+   "id": "C5",
+   "error_type": "invented term",
+   "score_chosen": -3.7732903957366943,
+   "score_rejected": -3.7189793586730957,
+   "margin": -0.05431103706359863,
+   "correct": false,
+   "tokens_chosen": 179,
+   "tokens_rejected": 181
+  },
+  {
+   "id": "C6",
+   "error_type": "invented term",
+   "score_chosen": -3.3636629581451416,
+   "score_rejected": -4.352400779724121,
+   "margin": 0.9887378215789795,
+   "correct": true,
+   "tokens_chosen": 98,
+   "tokens_rejected": 94
+  },
+  {
+   "id": "C7",
+   "error_type": "wrong party",
+   "score_chosen": -4.187902927398682,
+   "score_rejected": -4.166784763336182,
+   "margin": -0.0211181640625,
+   "correct": false,
+   "tokens_chosen": 118,
+   "tokens_rejected": 121
+  },
+  {
+   "id": "C8",
+   "error_type": "miscounted deadline",
+   "score_chosen": -4.239470481872559,
+   "score_rejected": -4.277820587158203,
+   "margin": 0.03835010528564453,
+   "correct": true,
+   "tokens_chosen": 99,
+   "tokens_rejected": 97
+  }
+ ]
+}
