@@ -1,0 +1,314 @@
+"""COA miner engine: reads a plain-English contract question and returns an exact audit.
+
+Rules first, arithmetic in code. Every date, day count and money figure is computed,
+never guessed. When the text gives no performance facts the verdict is "Unclear".
+Standard library only.
+"""
+import re, datetime as dt, calendar
+
+MONTHS = {m.lower(): i for i, m in enumerate(calendar.month_name) if m}
+MONTHS.update({m.lower(): i for i, m in enumerate(calendar.month_abbr) if m})
+MON = r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
+DATE_RE = re.compile(
+    rf"(?P<iso>\d{{4}}-\d{{2}}-\d{{2}})"
+    rf"|(?P<dmy>\d{{1,2}}(?:st|nd|rd|th)?\s+{MON}\.?,?\s+\d{{4}})"
+    rf"|(?P<mdy>{MON}\.?\s+\d{{1,2}}(?:st|nd|rd|th)?,?\s+\d{{4}})", re.I)
+CUR = r"(?:USD|EUR|GBP|INR|AUD|SGD|CAD|JPY|CHF|\$|€|£|₹)"
+MONEY_RE = re.compile(rf"(?P<c>{CUR})\s?(?P<n>\d[\d,]*(?:\.\d+)?)|(?P<n2>\d[\d,]*(?:\.\d+)?)\s?(?P<c2>USD|EUR|GBP|INR|AUD|SGD|CAD)", re.I)
+MODAL = r"(?:shall|must|will|agrees? to|is to|are to|is required to|commits? to|undertakes? to|has to)"
+NUMW = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+        "fourteen": 14, "fifteen": 15, "twenty": 20, "thirty": 30, "forty-five": 45, "sixty": 60, "ninety": 90}
+
+def parse_date(s):
+    s = s.strip().rstrip(".,")
+    try:
+        if re.match(r"\d{4}-\d{2}-\d{2}$", s): return dt.date.fromisoformat(s)
+        t = re.sub(r"(\d)(st|nd|rd|th)", r"\1", s.replace(",", " ")).split()
+        if t[0].isdigit(): d, m, y = int(t[0]), MONTHS[t[1].lower().rstrip(".")[:3] if t[1].lower()[:4] != "sept" else "sep"], int(t[2])
+        else: m, d, y = MONTHS[t[0].lower().rstrip(".")[:3]], int(t[1]), int(t[2])
+        return dt.date(y, m, d)
+    except Exception:
+        return None
+
+def dates_in(s): return [(m.start(), m.group(0), parse_date(m.group(0))) for m in DATE_RE.finditer(s) if parse_date(m.group(0))]
+
+def money(s):
+    out = []
+    for m in MONEY_RE.finditer(s):
+        c = (m.group("c") or m.group("c2") or "").upper(); n = m.group("n") or m.group("n2")
+        c = {"$": "USD", "€": "EUR", "£": "GBP", "₹": "INR"}.get(c, c)
+        out.append((c, float(n.replace(",", ""))))
+    return out
+
+def fmt_money(c, x):
+    return f"{c} {x:,.0f}" if abs(x - round(x)) < 1e-9 else f"{c} {x:,.2f}"
+
+def num(tok):
+    tok = tok.lower().strip()
+    if tok.isdigit(): return int(tok)
+    m = re.match(r"([a-z-]+)\s*\((\d+)\)", tok)
+    if m: return int(m.group(2))
+    return NUMW.get(tok)
+
+def split_sents(t):
+    t = re.sub(r"\s+", " ", t.strip())
+    parts = re.split(r"(?<=[.;])\s+(?=[A-Z0-9(])|(?<=:)\s+(?=Status|As of|Facts|Actual)", t)
+    return [p.strip() for p in parts if p.strip()]
+
+def split_status(text):
+    m = re.search(r"(?i)\b(status|facts|actual|current status|as at|as of)\b[^:]*:", text)
+    if m and re.search(r"(?i)as of|as at|status|facts|actual", m.group(0)):
+        return text[:m.start()], text[m.start():]
+    m = re.search(r"(?i)(actual (?:delivery|purchases|downtime)|observed|recorded|arrived|was (?:delivered|received|paid))", text)
+    if m: return text[:m.start()], text[m.start():]
+    return text, ""
+
+def as_of(status, text):
+    m = re.search(rf"(?i)as (?:of|at)\s+({DATE_RE.pattern})", text) or re.search(rf"(?i)status\s*\(({DATE_RE.pattern})\)", text)
+    if m: return parse_date(m.group(1))
+    ds = dates_in(status)
+    return max((d for _, _, d in ds), default=None) if ds else None
+
+# ------------------------------------------------------------------ special calculators
+def calc_ld(text):
+    m = re.search(r"(?i)(\d+(?:\.\d+)?)\s?%\s*(?:of [a-z ]+)?per day[^.]*?(?:capped at|maximum|max(?:imum)?(?: of)?|cap(?:ped)? of|up to)\s*(\d+(?:\.\d+)?)\s?%", text)
+    if not m: return None
+    rate, cap = float(m.group(1)), float(m.group(2))
+    ds = dates_in(text)
+    mon = money(text)
+    if len(ds) < 2 or not mon: return None
+    due, act = ds[0][2], ds[-1][2]
+    m2 = re.search(r"(?i)(?:by|no later than|due)\s+(" + DATE_RE.pattern + ")", text)
+    if m2: due = parse_date(m2.group(1))
+    days = (act - due).days
+    if days <= 0:
+        return dict(verdict="Compliant", obligations=[f"Deliver by {due.isoformat()}: delivered {act.isoformat()}, on time."],
+                    summary=f"Delivered on time ({act.isoformat()} vs due {due.isoformat()}); no liquidated damages.", confidence=0.9)
+    c, val = max(mon, key=lambda x: x[1])
+    raw = round(days * rate, 4); applied = min(raw, cap); amt = val * applied / 100
+    capnote = f", capped at {cap:g}%" if raw > cap else f", within the {cap:g}% cap"
+    extra = ""
+    q = re.search(r"(?i)(\d+)\s+conforming\D+(\d+)\s+(?:damaged|defective|non-conforming)", text)
+    if q: extra = f" Also: {q.group(2)} units damaged/non-conforming ({q.group(1)} conforming) - a separate quality breach."
+    return dict(verdict="Non-compliant",
+                obligations=[f"Deliver by {due.isoformat()}: delivered {act.isoformat()} -> {days} days late.",
+                             f"Liquidated damages: {days} days x {rate:g}%/day = {raw:g}%{capnote} -> {applied:g}% of {fmt_money(c, val)} = {fmt_money(c, amt)}."],
+                summary=f"Delivery was {days} days late; liquidated damages are {fmt_money(c, amt)} ({applied:g}% of {fmt_money(c, val)}{capnote}).{extra}",
+                confidence=0.92)
+
+def calc_sla(text):
+    m = re.search(r"(?i)(\d{2}(?:\.\d+)?)\s?%\s*(?:monthly\s*)?(?:uptime|availability)|(?:uptime|availability)[^.%]*?(\d{2}(?:\.\d+)?)\s?%", text)
+    dm = re.search(r"(?i)(\d+(?:\.\d+)?)\s*(?:min(?:ute)?s?)\s*(?:of\s*)?downtime", text)
+    if not m or not dm: return None
+    t = float(m.group(1) or m.group(2)); down = float(dm.group(1))
+    days = 31 if re.search(r"(?i)\b31[- ]day|31d\b", text) else (28 if re.search(r"(?i)\b28[- ]day", text) else 30)
+    budget = (100 - t) / 100 * days * 1440; obs = 100 * (1 - down / (days * 1440))
+    lines = [f"Uptime: target {t:g}% over {days} days allows {budget:.2f} min downtime; observed {down:g} min = {obs:.4f}% -> {'MET' if down <= budget else 'BREACH'}."]
+    ok = down <= budget
+    p = re.search(r"(?i)(\d+(?:\.\d+)?)[- ]?(?:hours?|hr|h)\s*P1|P1[^.]*?within\s*(\d+(?:\.\d+)?)\s*(?:hours?|h)", text)
+    po = re.findall(r"(?i)(\d+(?:\.\d+)?)\s*-?\s*h(?:ours?)?\b", text)
+    if p and len(po) >= 2:
+        tgt = float(p.group(1) or p.group(2)); actual = float(po[-1])
+        lines.append(f"P1 resolution: target {tgt:g}h, actual {actual:g}h -> {'MET' if actual <= tgt else 'BREACH'}.")
+        ok = ok and actual <= tgt
+    return dict(verdict="Compliant" if ok else "Non-compliant", obligations=lines,
+                summary=("All SLA targets met. " if ok else "SLA breached. ") + lines[0], confidence=0.9)
+
+def calc_minimum(text):
+    m = re.search(r"(?i)(?:at least|minimum(?: of)?|no fewer than)\s*([\d,]+)\s*units?\s*(?:each|per|a|every)\s*(quarter|month|year|week)", text)
+    if not m:
+        m2 = re.search(r"(?i)minimum\s*(quarter|month|year|week)ly\s*(?:offtake|purchases?|volume)[^:]*:\s*([\d,]+)\s*units", text)
+        if m2: m = type("M", (), {"group": lambda self, i, a=m2: {1: a.group(2), 2: a.group(1)}[i]})()
+    al = list(re.finditer(r"(?i)(?:actual purchases|purchases|offtake|units taken|purchased|bought)[^:=.]*?(?:[:=]|\bwas\b)\s*([\d,]+)", text))
+    a = al[-1] if al else re.search(r"(?i)(?:actual purchases|purchased|bought)\D{0,30}?([\d,]+)\s*units", text)
+    if not m or not a: return None
+    mn = int(m.group(1).replace(",", "")); per = m.group(2).lower(); act = int(a.group(1).replace(",", ""))
+    carry = bool(re.search(r"(?i)carr(?:y|ied)[- ]forward|roll(?:ed)? over", text))
+    if act >= mn:
+        return dict(verdict="Compliant", obligations=[f"Buy at least {mn:,} units per {per}: bought {act:,} -> met (surplus {act-mn:,})."],
+                    summary=f"Minimum met: {act:,} vs {mn:,} units.", confidence=0.9)
+    sh = mn - act; pct = 100 * sh / mn
+    price = re.search(rf"(?i)({CUR})\s?(\d[\d,]*(?:\.\d+)?)\s*(?:/|per|each)\s*unit|(\d[\d,]*(?:\.\d+)?)\s*({CUR}|USD|EUR|GBP|INR|AUD|SGD)\s*per unit|\(({CUR}|USD|EUR|GBP|INR|AUD|SGD)\s?(\d[\d,]*(?:\.\d+)?) each\)", text)
+    val = ""
+    if price:
+        g = price.groups(); c = g[0] or g[3] or g[4]; p = float((g[1] or g[2] or g[5]).replace(",", ""))
+        c = {"$": "USD", "€": "EUR", "£": "GBP"}.get(c.upper() if c else "USD", c.upper())
+        val = f", shortfall value {fmt_money(c, sh * p)}"
+    obl = [f"Buy at least {mn:,} units per {per}: bought {act:,} -> shortfall {sh:,} ({pct:.0f}% short){val}.",
+           f"Carry-forward: {'allowed by the clause - the shortfall rolls into the next ' + per if carry else 'not provided in the text'}."]
+    return dict(verdict="Partially compliant" if carry else "Non-compliant", obligations=obl,
+                summary=(f"Shortfall of {sh:,} units ({pct:.0f}%)." + (" It may be made up next " + per + " under the carry-forward." if carry
+                         else f" The minimum is measured per {per}, so this is a breach for that period.")), confidence=0.88)
+
+def calc_notice(text):
+    m = re.search(r"(?i)(\d+)\s*days'?\s*(?:prior\s*)?(?:written\s*)?notice", text)
+    if not m or not re.search(r"(?i)renew", text): return None
+    n = int(m.group(1)); ds = dates_in(text)
+    if len(ds) < 2: return None
+    rm = re.search(r"(?i)renew\w*[^.]*?(?:on|date of)\s+(" + DATE_RE.pattern + ")", text)
+    ren = parse_date(rm.group(1)) if rm else ds[0][2]
+    sent = [d for _, _, d in ds if d != ren][-1]
+    dl = ren - dt.timedelta(days=n); ok = sent <= dl
+    return dict(verdict="Compliant" if ok else "Non-compliant",
+                obligations=[f"Give {n} days' notice before renewal on {ren.isoformat()}: deadline {dl.isoformat()}; notice given {sent.isoformat()} ({(ren-sent).days} days before) -> {'VALID' if ok else 'LATE'}."],
+                summary=f"Notice was {'on time; the agreement ends on ' + ren.isoformat() if ok else 'late; the agreement renews on ' + ren.isoformat()}.", confidence=0.9)
+
+def calc_interest(text):
+    m = re.search(r"(?i)(\d+(?:\.\d+)?)\s?%\s*per\s*month", text); o = re.search(r"(?i)(\d+)\s*days\s*(?:past|overdue|late|beyond)", text)
+    mon = money(text)
+    if not m or not o or not mon: return None
+    rate = float(m.group(1)); days = int(o.group(1)); c, amt = mon[0]
+    payer = re.search(r"(?i)from\s+(\w+)\s+to\s+(\w+)", text); who = payer.group(2) if payer else "The payer"
+    it = amt * rate / 100 * days / 30
+    return dict(verdict="Non-compliant", obligations=[f"{who}: pay {fmt_money(c, amt)} within the credit period - {days} days overdue.",
+                f"Late interest owed by {who}: {rate:g}%/month x {days}/30 = {fmt_money(c, it)}."],
+                summary=f"{who} is {days} days late; interest owed is {fmt_money(c, it)}.", confidence=0.85)
+
+def calc_overdue(text):
+    o = re.search(r"(?i)(?:unpaid|outstanding|not paid)[^.]*?(\d+)\s*days\s*(?:overdue|late|past due)|(\d+)\s*days\s*overdue", text)
+    if not o: return None
+    days = int(o.group(1) or o.group(2)); mon = money(text)
+    amt = f" of {fmt_money(*mon[0])}" if mon else ""
+    lines = [f"Buyer: pay the invoice{amt} within the agreed credit period -> unpaid, {days} days overdue."]
+    summ = f"Non-compliant: the invoice{amt} is {days} days overdue."
+    if re.search(r"(?i)MSMED", text):
+        lines.append("MSMED Act s.15: the buyer must pay within the agreed period, capped at 45 days from acceptance.")
+        lines.append("MSMED Act s.16: the BUYER owes the supplier compound interest with monthly rests at three times the RBI bank rate.")
+        summ += " Under MSMED Act s.16 the buyer owes compound interest (monthly rests, 3x the RBI bank rate) to the supplier."
+    return dict(verdict="Non-compliant", obligations=lines, summary=summ, confidence=0.8)
+
+# ------------------------------------------------------------------ general obligation audit
+def obligations_of(terms):
+    out = []; last_who = None
+    for m in re.finditer(rf"(?i)((?:{CUR})\s?[\d,]+(?:\.\d+)?)\s+(?:is\s+)?payable\s+by\s+(?:the\s+)?([A-Z][\w ]{{0,30}}?)(?:\s+to\s+(?:the\s+)?[A-Z][\w ]{{0,30}}?)?\s+(within[^.;]*|by[^.;]*|on[^.;]*)", terms):
+        out.append({"who": m.group(2).strip(), "text": f"pay {m.group(1)} {m.group(3).strip()}", "raw": f"{m.group(2).strip()} shall pay {m.group(1)} {m.group(3).strip()}"})
+    for s in split_sents(terms):
+        s = re.sub(rf"(?i)\s+and\s+({MODAL})\s+", r"; SUBJ \1 ", s)
+        for part in re.split(rf"(?i)\s+and\s+(?=(?:the\s+)?[A-Z][\w ]{{0,30}}\s+{MODAL}\b)|;\s+(?=SUBJ)", s):
+            m = re.search(rf"(?i)(?:^|[:,]\s*)((?:the\s+)?[A-Z][A-Za-z&.' ]{{0,40}}?)\s+{MODAL}\s+(.*)", part)
+            if not m: continue
+            who = re.sub(r"(?i)^the\s+", "", m.group(1)).strip(); body = m.group(2).strip().rstrip(".")
+            if who == "SUBJ": who = last_who
+            last_who = who
+            pieces = re.split(r"\s+and\s+(?=[a-z][\w ]{0,60}?\s+(?:by|no later than|within|before)\b)", body)
+            verb = body.split()[0] if body else ""
+            for k, pc in enumerate(pieces):
+                pc = pc.strip()
+                if k and not re.match(r"(?i)(deliver|pay|provide|submit|send|give|complete|return|maintain|keep|release|notify|make)\b", pc):
+                    pc = f"{verb} {pc}"
+                out.append({"who": who, "text": pc.strip(), "raw": f"{who} shall {pc.strip()}"})
+    return out
+
+def due_of(ob, status, eff):
+    t = ob["text"]
+    m = re.search(r"(?i)(?:by|no later than|before|on or before|due)\s+(" + DATE_RE.pattern + ")", t)
+    if m: return parse_date(m.group(1)), "stated date"
+    m = re.search(r"(?i)within\s+([a-z-]+(?:\s*\(\d+\))?|\d+)\s+(business\s+)?days?\s+(?:of|after|from|following)\s+(?:the\s+)?([a-z ]+?)(?:[,.;]|$)", t)
+    if m:
+        n = num(m.group(1)); trig = m.group(3).strip()
+        if n is None: return None, None
+        key = trig.split()[0].lower()
+        # find the trigger date in the status facts
+        for sent in re.split(r";|\.\s", facts(status)):
+            if re.search(rf"(?i)\b{re.escape(key[:6])}", sent) or (key.startswith("receiv") and re.search(r"(?i)deliver|submit|receiv", sent)):
+                ds = dates_in(sent)
+                if ds: return ds[0][2] + dt.timedelta(days=n), f"{n} days after {trig} ({ds[0][2].isoformat()})"
+        if key in ("signing", "effective", "execution") and eff: return eff + dt.timedelta(days=n), f"{n} days after {trig}"
+        return None, f"{n} days after {trig} (anchor date not stated)"
+    return None, None
+
+def facts(status):
+    status = re.sub(rf"(?i)(status\s+)?(as (?:of|at)\s+(?:{DATE_RE.pattern}))\s*\(?[^:;]*?\)?:?", " ", status)
+    status = re.sub(rf"(?i)status\s*\((?:{DATE_RE.pattern})\)\s*:", " ", status)
+    return status
+
+def status_of(ob, status):
+    status = facts(status)
+    if re.match(r"(?i)pay\b", ob["text"]):
+        for sent in re.split(r";|\.\s", status):
+            if re.search(r"(?i)\bpaid\b|payment|unpaid|outstanding", sent): return sent
+        return None
+    words = [w for w in re.findall(r"[a-z]{4,}", ob["text"].lower()) if w not in
+             ("shall", "deliver", "provide", "within", "after", "days", "each", "with", "from", "that", "this", "their", "will", "must")]
+    best, score = None, 0
+    for sent in re.split(r";|\.\s|,\s(?=[a-z ]+(?:delivered|paid|submitted|provided|not))", status):
+        sc = sum(1 for w in words if w in sent.lower())
+        if sc > score: best, score = sent, sc
+    if not best:
+        if "pay" in ob["text"].lower():
+            for sent in re.split(r";|\.\s", status):
+                if re.search(r"(?i)pa(id|yment)", sent): best = sent; break
+    return best
+
+def audit_general(text):
+    terms, status = split_status(text)
+    eff = None
+    me = re.search(rf"(?i)(?:dated|signed|effective|executed)\s+(?:on\s+)?({DATE_RE.pattern})", terms)
+    if me: eff = parse_date(me.group(1))
+    obs = obligations_of(terms)
+    if not obs:
+        return None
+    asof = as_of(status, text) if status else None
+    if not status or not asof and not re.search(r"(?i)delivered|paid|submitted|provided|outstanding|not yet", status):
+        lines = []
+        for i, ob in enumerate(obs, 1):
+            due, basis = due_of(ob, "", eff)
+            lines.append(f"OB-{i}: {ob['raw']}" + (f" (due {due.isoformat()})" if due else (f" ({basis})" if basis else "")))
+        return dict(verdict="Unclear", obligations=lines,
+                    summary=f"{len(obs)} obligation(s) identified. Verdict is Unclear: the text gives no performance facts (delivery dates, payments, incidents) to test compliance against.",
+                    confidence=0.8)
+    lines, counts, over = [], {"met": 0, "met late": 0, "overdue": 0, "pending": 0, "not met": 0}, []
+    for i, ob in enumerate(obs, 1):
+        due, basis = due_of(ob, status, eff); st = status_of(ob, status) or ""
+        done = None; neg = re.search(r"(?i)not\s+(yet\s+)?(delivered|provided|paid|submitted|received)|outstanding|missing|unpaid", st)
+        if st and not neg:
+            ds = dates_in(st); done = ds[0][2] if ds else None
+            if not done and re.search(r"(?i)delivered|paid|provided|submitted", st): done = "undated"
+        amt = money(ob["text"]); amt_s = f" [{fmt_money(*amt[0])}]" if amt else ""
+        if done and done != "undated" and due:
+            late = (done - due).days
+            tag = "MET" if late <= 0 else f"MET LATE ({late}d)"; counts["met" if late <= 0 else "met late"] += 1
+        elif done:
+            tag = "MET"; counts["met"] += 1
+        elif due and asof:
+            if asof > due: tag = f"OVERDUE ({(asof-due).days}d)"; counts["overdue"] += 1; over.append((i, ob, due, (asof - due).days))
+            else: tag = f"PENDING ({(due-asof).days}d left)"; counts["pending"] += 1
+        elif neg:
+            tag = "NOT MET (no fixed deadline)"; counts["not met"] += 1
+        else:
+            tag = "UNVERIFIED (no status given)"
+        dtxt = f" due {due.isoformat()}" if due else (f" due {basis}" if basis else "")
+        lines.append(f"OB-{i}: {ob['raw']}{amt_s}{dtxt} -> {tag}")
+    if counts["overdue"]: v = "Non-compliant"
+    elif counts["not met"] or counts["met late"]: v = "Partially compliant"
+    else: v = "Compliant"
+    if over:
+        s = f"{len(over)} of {len(obs)} obligations OVERDUE as of {asof.isoformat()}: " + "; ".join(f"OB-{i} ({ob['raw']}, due {due.isoformat()}, {d} days late)" for i, ob, due, d in over) + "."
+    else:
+        s = f"No overdue obligations as of {asof.isoformat() if asof else 'the status date'} ({counts['met']} met, {counts['met late']} met late, {counts['pending']} pending, {counts['not met']} not met)."
+    pays = [money(ob["text"])[0] for ob in obs if money(ob["text"])]
+    if pays and len({c for c, _ in pays}) == 1: s += f" Payment total: {fmt_money(pays[0][0], sum(x for _, x in pays))}."
+    return dict(verdict=v, obligations=lines, summary=s, confidence=0.85)
+
+def clauses_of(text):
+    terms, _ = split_status(text)
+    return [c for c in split_sents(terms) if re.search(rf"(?i){MODAL}|guarantee|capped|minimum|notice|per day|uptime", c)][:6]
+
+def audit(contract: str) -> dict:
+    text = (contract or "").strip()
+    if not text:
+        return {"verdict": "Unclear", "obligations": [], "clauses": [], "summary": "No contract text supplied.", "confidence": 0.0, "reason": "empty input"}
+    for f in (calc_ld, calc_sla, calc_minimum, calc_notice, calc_interest, calc_overdue, audit_general):
+        try:
+            r = f(text)
+        except Exception as e:  # never fail the call on a parsing edge case
+            r = None
+        if r:
+            r["clauses"] = clauses_of(text)
+            r["reason"] = r["summary"]
+            r["answer"] = f"{r['verdict']}: {r['summary']}"
+            r["engine"] = f.__name__
+            return r
+    return {"verdict": "Unclear", "obligations": [], "clauses": clauses_of(text),
+            "summary": "No enforceable obligation with a party and an action was found in the text.",
+            "confidence": 0.3, "reason": "no obligation pattern matched", "answer": "Unclear", "engine": "none"}
