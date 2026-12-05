@@ -51,7 +51,7 @@ ${r.receipt_hash?`<div class="mono">receipt ${esc(r.receipt_hash)}<br>epoch ${es
 </div>`}
 function show(run){$("out").innerHTML=`<div class="card"><div class="small">Decision</div><div class="decision ${run.decision}">${run.decision==="RELEASE"?"✓ RELEASE PAYMENT":"✋ HOLD PAYMENT"}</div>
 <div style="margin:6px 0 14px">${esc(run.why)}</div><div class="grid">${run.audits.map(audit).join("")}</div>
-<div class="small" style="margin-top:10px">${run.audits.length} paid audits · ${(run.spent_uusdc/1e6).toFixed(2)} test USDC · ${run.seconds}s · payer ${esc(run.payer)}</div></div>`}
+<div class="small" style="margin-top:10px">${run.audits.filter(a=>a.receipt).length} paid audits${run.audits.some(a=>a.error)?" (failed calls are not charged)":""} · ${(run.spent_uusdc/1e6).toFixed(2)} test USDC · ${run.seconds}s · payer ${esc(run.payer)}</div></div>`}
 $("go").onclick=async()=>{const c=$("c").value.trim();if(!c)return;$("go").disabled=true;$("st").innerHTML='<span class="spin"></span> buying two audits on Telegraph… (up to ~2 min)';
 try{const r=await fetch("/app/api/check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contract:c})});const j=await r.json();if(j.error)throw new Error(j.error);show(j);loadRuns()}catch(e){$("out").innerHTML=`<div class="card">Error: ${esc(e.message)}</div>`}
 $("go").disabled=false;$("st").textContent=""};
