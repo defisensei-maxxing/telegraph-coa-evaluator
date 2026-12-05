@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Release Check · contract audit before payment</title>
+<style>
+:root{--bg:#0e1116;--card:#161b22;--line:#2a313c;--fg:#e8ecf1;--dim:#8b96a5;--ok:#3fb950;--hold:#f0883e;--bad:#f85149;--acc:#7aa2f7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:28px;margin:0 0 4px}.sub{color:var(--dim);margin:0 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+textarea{width:100%;min-height:140px;background:#0b0e13;color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:12px;font:14px/1.45 ui-monospace,Menlo,monospace;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+button{background:var(--acc);color:#0b0e13;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--fg);border:1px solid var(--line);font-weight:500}
+button:disabled{opacity:.5;cursor:wait}
+.decision{font-size:34px;font-weight:800;letter-spacing:.5px}.RELEASE{color:var(--ok)}.HOLD{color:var(--hold)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.tag{display:inline-block;font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+.v{font-weight:700}.v.Compliant{color:var(--ok)}.v.Non-compliant{color:var(--bad)}.v.Partially{color:var(--hold)}.v.Unclear{color:var(--dim)}
+.mono{font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--dim);word-break:break-all}
+a{color:var(--acc)}.small{font-size:13px;color:var(--dim)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--dim);border-top-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px}@keyframes s{to{transform:rotate(360deg)}}
+</style></head><body><div class="wrap">
+<h1>Release Check</h1>
+<p class="sub">Paste the contract terms and what actually happened. Release Check buys two independent audits on the Telegraph network, pays for each from its own escrow, and tells you whether to <b>release</b> or <b>hold</b> the payment, with receipts.</p>
+<div class="card">
+<textarea id="c" placeholder="e.g. Supplier agrees to deliver 500 units no later than 15 August 2026. Buyer will pay EUR 25,000 within 45 days of delivery. Status as of 1 October 2026: 500 units delivered on 20 August 2026; payment still outstanding."></textarea>
+<div class="row">
+<button id="go">Check before paying</button>
+<button class="ghost" data-s="0">Example: on time</button>
+<button class="ghost" data-s="1">Example: late delivery</button>
+<button class="ghost" data-s="2">Example: damages cap</button>
+<span id="st" class="small"></span>
+</div></div>
+<div id="out"></div>
+<div class="card"><b>Recent checks</b> <span class="small">(live log from this app)</span><div id="runs" class="small" style="margin-top:8px">loading…</div></div>
+<p class="small">Each audit is a real paid request to Telegraph testnet (Ethereum Sepolia escrow). Receipts can be proven against the epoch block once it is recorded (up to ~3 h). Audits are evidence for review, not legal advice. Source: <a href="https://github.com/defisensei-maxxing/telegraph-coa-evaluator">github.com/defisensei-maxxing/telegraph-coa-evaluator</a></p>
+</div>
+<script>
+const S=[
+"Consultant shall submit the final report by 2026-05-31 and Client shall pay USD 8,000 within 30 days of receiving it. As of 2026-07-15: final report submitted 2026-05-28; Client paid USD 8,000 on 2026-06-20.",
+"Vendor shall deliver the design spec by 2026-03-01 and the beta release by 2026-06-30. Status as of 2026-12-01: design spec delivered 2026-02-20; beta release not yet delivered. Customer is about to pay the milestone invoice.",
+"Audit contract obligation: PO-NX-4471 requires delivery of 100 units by 2026-10-01 under a USD 100,000 order, with 0.5% per day liquidated damages capped at 5% for late delivery. Actual delivery occurred on 2026-10-16."];
+const $=id=>document.getElementById(id), esc=s=>String(s??"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{$("c").value=S[+b.dataset.s]});
+function vcls(v){v=String(v||"");return v.startsWith("Partially")?"Partially":v}
+function audit(a){const r=a.receipt||{};return `<div class="card" style="margin:0"><span class="tag">${esc(a.route)}</span>
+<div style="margin:8px 0 4px"><b>${esc(a.miner_name||("miner "+(a.miner_id||"?")))}</b> <span class="small">#${esc(a.miner_id||"?")}</span></div>
+<div>Verdict: <span class="v ${vcls(a.verdict)}">${esc(a.verdict||"none")}</span></div>
+<div class="small" style="margin:6px 0">${esc(a.error?("Error: "+a.error):a.summary)}</div>
+${r.receipt_hash?`<div class="mono">receipt ${esc(r.receipt_hash)}<br>epoch ${esc(r.epoch_id)} · ${esc(r.amount_uusdc)} µUSDC · rail ${esc(r.rail)}<br><a target="_blank" href="https://devnode.telegraphprotocol.com/v1/blocks/${esc(r.epoch_id)}/deliveries/${esc(r.receipt_hash)}">proof (after epoch closes)</a></div>`:""}
+</div>`}
+function show(run){$("out").innerHTML=`<div class="card"><div class="small">Decision</div><div class="decision ${run.decision}">${run.decision==="RELEASE"?"✓ RELEASE PAYMENT":"✋ HOLD PAYMENT"}</div>
+<div style="margin:6px 0 14px">${esc(run.why)}</div><div class="grid">${run.audits.map(audit).join("")}</div>
+<div class="small" style="margin-top:10px">${run.audits.length} paid audits · ${(run.spent_uusdc/1e6).toFixed(2)} test USDC · ${run.seconds}s · payer ${esc(run.payer)}</div></div>`}
+$("go").onclick=async()=>{const c=$("c").value.trim();if(!c)return;$("go").disabled=true;$("st").innerHTML='<span class="spin"></span> buying two audits on Telegraph… (up to ~2 min)';
+try{const r=await fetch("/app/api/check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contract:c})});const j=await r.json();if(j.error)throw new Error(j.error);show(j);loadRuns()}catch(e){$("out").innerHTML=`<div class="card">Error: ${esc(e.message)}</div>`}
+$("go").disabled=false;$("st").textContent=""};
+async function loadRuns(){try{const r=await (await fetch("/app/api/runs")).json();$("runs").innerHTML=r.length?r.map(x=>`${esc(x.t)} · <b class="${x.decision}">${x.decision}</b> · ${x.audits.map(a=>esc(a.verdict||"—")+" (#"+esc(a.miner_id)+")").join(" vs ")} · ${(x.spent_uusdc/1e6).toFixed(2)} USDC`).join("<br>"):"no checks yet"}catch(e){$("runs").textContent="—"}}
+loadRuns();
+</script></body></html>
