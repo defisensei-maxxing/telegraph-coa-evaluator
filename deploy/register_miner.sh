@@ -27,9 +27,9 @@ else read -rsp "3/6 Paste your TESTNET wallet private key (hidden, not saved): "
 ADDR=$(cast wallet address --private-key "$KEY"); echo "    Wallet: $ADDR"
 
 echo "4/6 Bond..."
-read -r NEED _ < <(cast call $DIAMOND "quoteMinerBond(uint256)(uint256,uint256)" 1 --rpc-url $RPC | tr '\n' ' ')
-NEED=$(echo $NEED | awk '{print $1}')
-HAVE=$(cast call $DIAMOND "minerBondOf(address)(uint256,uint256,uint256)" "$ADDR" --rpc-url $RPC | sed -n 2p | awk '{print $1}')
+Q=$(cast call $DIAMOND "quoteMinerBond(uint256)(uint256,uint256)" 1 --rpc-url $RPC || true); echo "    quote: $(echo $Q | tr '\n' ' ')"
+NEED=$(echo "$Q" | sed -n 2p | awk '{print $1}'); NEED=${NEED:-1000000}
+HAVE=$(cast call $DIAMOND "minerBondOf(address)(uint256,uint256,uint256)" "$ADDR" --rpc-url $RPC 2>/dev/null | sed -n 2p | awk '{print $1}' || true)
 echo "    bond for 1 intent: $NEED (6dp); already covered: ${HAVE:-0}"
 BAL=$(cast call $USDC "balanceOf(address)(uint256)" "$ADDR" --rpc-url $RPC | awk '{print $1}')
 echo "    test USDC: $BAL   Sepolia ETH: $(cast balance $ADDR --rpc-url $RPC --ether)"
