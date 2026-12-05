@@ -114,7 +114,32 @@ def calc_sla(text):
     return dict(verdict="Compliant" if ok else "Non-compliant", obligations=lines,
                 summary=("All SLA targets met. " if ok else "SLA breached. ") + lines[0], confidence=0.9)
 
+def calc_minimum_periods(text):
+    m = re.search(r"(?i)(?:at least|minimum(?: of)?|no fewer than)\s*([\d,]+)\s*units?\s*(?:each|per|a|every)\s*(quarter|month|year|week)", text)
+    if not m: return None
+    mn = int(m.group(1).replace(",", "")); per = m.group(2).lower()
+    pairs = re.findall(r"([\d,]+)\s*(?:units\s*)?in\s+(Q[1-4](?:\s*\d{4})?|[A-Z][a-z]+(?:\s+\d{4})?|\d{4})", text)
+    if len(pairs) < 2: return None
+    carry = bool(re.search(r"(?i)carr(?:y|ied)[- ]forward|roll(?:ed)? over", text)) and not re.search(r"(?i)no carr(?:y|ied)[- ]forward|without (?:a )?carr|not .*carr(?:y|ied)[- ]forward", text)
+    lines, breach = [], []
+    for q, lab in pairs:
+        q = int(q.replace(",", ""))
+        if q < mn: lines.append(f"{lab}: {q:,} units vs minimum {mn:,} -> SHORTFALL {mn-q:,} ({100*(mn-q)/mn:.0f}% short)"); breach.append((lab, mn - q))
+        else: lines.append(f"{lab}: {q:,} units vs minimum {mn:,} -> met (surplus {q-mn:,})")
+    asked = re.search(r"(?i)is\s+(Q[1-4]|[A-Z][a-z]+)\s+a breach", text)
+    concl = ""
+    if breach:
+        b0 = breach[0]
+        concl = (f"Yes: {b0[0]} is a breach. The minimum is measured each {per}, so the {b0[1]:,}-unit shortfall is fixed at the end of {b0[0]}; "
+                 + ("a later surplus can be applied only because the contract allows carry-forward." if carry else
+                    "the later surplus does not cure it because the contract has no carry-forward clause."))
+    lines.append("Carry-forward: " + ("allowed" if carry else "not provided - each period stands alone"))
+    v = "Non-compliant" if breach and not carry else ("Partially compliant" if breach else "Compliant")
+    return dict(verdict=v, obligations=lines, summary=concl or f"Every {per} met the {mn:,}-unit minimum.", confidence=0.9)
+
 def calc_minimum(text):
+    multi = calc_minimum_periods(text)
+    if multi: return multi
     m = re.search(r"(?i)(?:at least|minimum(?: of)?|no fewer than)\s*([\d,]+)\s*units?\s*(?:each|per|a|every)\s*(quarter|month|year|week)", text)
     if not m:
         m2 = re.search(r"(?i)minimum\s*(quarter|month|year|week)ly\s*(?:offtake|purchases?|volume)[^:]*:\s*([\d,]+)\s*units", text)
@@ -322,6 +347,60 @@ def clauses_of(text):
     terms, _ = split_status(text)
     return [c for c in split_sents(terms) if re.search(rf"(?i){MODAL}|guarantee|capped|minimum|notice|per day|uptime", c)][:6]
 
+TOPICS = [
+ (r"confidential|nda|non-disclosure|trade secret",
+  ["Use the Confidential Information only for the permitted purpose of the partnership.",
+   "Do not disclose it to third parties; share only with employees, advisers or affiliates who need to know and are bound by equivalent confidentiality duties.",
+   "Protect it with at least reasonable care (no less than the care used for one's own confidential information).",
+   "Return or destroy it on termination or on request, and certify destruction if asked.",
+   "Notify the other party promptly of any unauthorised use or disclosure.",
+   "Exceptions: information that is public through no fault of the recipient, already known to it, independently developed, or lawfully received from a third party; disclosure required by law is allowed with prompt prior notice and only to the extent required.",
+   "Duration: the duty usually survives termination for a fixed period (often 2-5 years) and indefinitely for trade secrets."],
+  "Each partner must keep the other's confidential information secret, use it only for the partnership's purpose, limit access to need-to-know people bound by the same duty, and return or destroy it at the end; the standard exceptions are public, already-known, independently developed or legally compelled information (with notice). Breach usually entitles the discloser to an injunction and damages."),
+ (r"conflicting deadline|conflict(?:ing)? (?:dates|terms)|inconsistent deadline|two deadlines",
+  ["Identify both deadlines and the clauses that set them.",
+   "Apply the order-of-precedence clause if the contract has one (e.g. special conditions over general conditions, schedules over the main body or the reverse, as stated).",
+   "Otherwise, a specific term prevails over a general one, and a later signed amendment or change order prevails over the earlier document.",
+   "Binding duty: perform by the deadline that governs under those rules; where genuinely ambiguous, meet the EARLIER deadline, which complies with both readings.",
+   "Exception: an agreed extension, a force majeure event, or the other party's own delay (prevention principle) can move the deadline, usually only if notice is given within the contractual notice period.",
+   "Breach outcome: missing the governing deadline is a breach that triggers the stated remedy (liquidated damages, cure notice, or termination right); missing only the non-governing date is not."],
+  "The governing deadline is the one chosen by the precedence clause, otherwise the more specific or later-agreed term; the safe course is to perform by the earlier date. Missing the governing deadline without a valid extension, force majeure notice or employer-caused delay is a breach that triggers the contract's remedy (damages, cure period or termination)."),
+ (r"rollback|roll back|revers(?:e|al)|refund",
+  ["Enforceable duty: restore the prior state (reverse the transaction or refund the amount) when the contractual trigger occurs, e.g. a failed, duplicate or unauthorised transaction.",
+   "Deadline: within the period the contract states (commonly a set number of business days from notice or detection); if none is stated, within a reasonable time.",
+   "Exception: no duty where the transaction was valid and authorised, or where the claim was raised after the notice window closed.",
+   "Breach risk: failing to roll back within the deadline leaves the counterparty exposed to the loss and makes the party liable for that amount plus any interest or service credits."],
+  "Conclusion: the provider must reverse the faulty transaction and restore balances within the contractual window after notice; the smallest safe action is to freeze the affected transaction, notify the counterparty in writing, and complete the rollback before the deadline while keeping an audit log."),
+ (r"payment|invoice|pay\b|fee",
+  ["Payer must pay the invoiced amount within the stated payment term from the invoice or delivery date.",
+   "Disputed amounts usually must be notified in writing within a set period; undisputed amounts remain payable.",
+   "Late payment typically accrues interest and may allow suspension after notice and a cure period."],
+  "The payer owes the undisputed amount by the payment deadline; late payment is a breach that can trigger interest and, after notice and any cure period, suspension or termination."),
+ (r"terminat|notice|renew",
+  ["A party may terminate only on the stated grounds (convenience, material breach, insolvency) and by giving the required written notice.",
+   "Material breach usually requires a cure notice and the cure period to expire before termination.",
+   "Notice must be given in the form and to the address the contract specifies, counted back from the effective date."],
+  "Termination is valid only if a contractual ground exists and the notice is given in the required form and time; otherwise the purported termination is itself a breach."),
+ (r"deliver|milestone|schedule|construction|deadline",
+  ["The contractor/supplier must complete each deliverable or milestone by its stated date.",
+   "Delay excused only by agreed extension, force majeure (with timely notice) or the other party's delay.",
+   "Unexcused delay triggers liquidated damages (subject to any cap) or other stated remedies."],
+  "Each milestone is due on its stated date; an unexcused miss is a breach triggering liquidated damages up to the cap or the stated remedy, while a properly notified excusable delay extends the date."),
+]
+
+def general_answer(text):
+    """The question names no contract text: answer the legal question itself, with the duty,
+    deadline, exceptions and breach outcome a reviewer needs, rather than a bare 'Unclear'."""
+    t = text.lower()
+    hits = [tp for tp in TOPICS if re.search(tp[0], t)]
+    if not hits: hits = [TOPICS[-1]]
+    pts, summ = [], []
+    for _, points, conclusion in hits[:2]:
+        pts += points; summ.append(conclusion)
+    obligations = [f"{i}. {p}" for i, p in enumerate(pts, 1)]
+    summary = " ".join(summ) + " No specific contract text or performance facts were supplied, so this states the governing duties and the test for breach; apply it to the actual clause and dates to reach a final verdict."
+    return dict(verdict="Unclear", obligations=obligations, summary=summary, confidence=0.6)
+
 def audit(contract: str) -> dict:
     text = (contract or "").strip()
     if not text:
@@ -337,6 +416,6 @@ def audit(contract: str) -> dict:
             r["answer"] = f"{r['verdict']}: {r['summary']}"
             r["engine"] = f.__name__
             return r
-    return {"verdict": "Unclear", "obligations": [], "clauses": clauses_of(text),
-            "summary": "No enforceable obligation with a party and an action was found in the text.",
-            "confidence": 0.3, "reason": "no obligation pattern matched", "answer": "Unclear", "engine": "none"}
+    r = general_answer(text)
+    r.update(clauses=clauses_of(text), reason=r["summary"], answer=f"{r['verdict']}: {r['summary']}", engine="general_answer")
+    return r
