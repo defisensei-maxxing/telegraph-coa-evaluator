@@ -55,7 +55,7 @@ for r in prov:
     if c != j: out.append({"prompt": r["prompt"], "chosen": c, "rejected": j, "src": "B"})
 # C: relevance (wrong contract), same style on both sides
 pool = v3 + prov
-for r in R.sample(pool, 140):
+for r in R.sample(pool, 40):
     other = R.choice([x for x in pool if x is not r and ("Contract text:" in x["prompt"]) == ("Contract text:" in r["prompt"])])
     p = plain(r["prompt"]) if ("Contract text:" in r["prompt"] and R.random() < 0.5) else r["prompt"]
     out.append({"prompt": p, "chosen": r["chosen"], "rejected": other["chosen"], "src": "C"})
