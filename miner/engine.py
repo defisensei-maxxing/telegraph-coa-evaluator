@@ -250,13 +250,7 @@ def audit_general(text):
         return None
     asof = as_of(status, text) if status else None
     if not status or not asof and not re.search(r"(?i)delivered|paid|submitted|provided|outstanding|not yet", status):
-        lines = []
-        for i, ob in enumerate(obs, 1):
-            due, basis = due_of(ob, "", eff)
-            lines.append(f"OB-{i}: {ob['raw']}" + (f" (due {due.isoformat()})" if due else (f" ({basis})" if basis else "")))
-        return dict(verdict="Unclear", obligations=lines,
-                    summary=f"{len(obs)} obligation(s) identified. Verdict is Unclear: the text gives no performance facts (delivery dates, payments, incidents) to test compliance against.",
-                    confidence=0.8)
+        return clause_audit(terms, obs, eff)
     lines, counts, over = [], {"met": 0, "met late": 0, "overdue": 0, "pending": 0, "not met": 0}, []
     for i, ob in enumerate(obs, 1):
         due, basis = due_of(ob, status, eff); st = status_of(ob, status) or ""
@@ -289,6 +283,40 @@ def audit_general(text):
     pays = [money(ob["text"])[0] for ob in obs if money(ob["text"])]
     if pays and len({c for c, _ in pays}) == 1: s += f" Payment total: {fmt_money(pays[0][0], sum(x for _, x in pays))}."
     return dict(verdict=v, obligations=lines, summary=s, confidence=0.85)
+
+COND = re.compile(r"(?i)\b(unless|provided that|except|subject to|if |in the event|only if|notwithstanding|save that)\b")
+RIGHT = re.compile(r"(?i)\b(may|is entitled to|has the right to|can|grants?|entitles)\b")
+PROHIB = re.compile(r"(?i)\b(shall not|must not|will not|may not|is not permitted to|cannot)\b")
+DEADLINE = re.compile(rf"(?i)(within\s+[\w\-() ]+?\s+(?:business\s+)?(?:days?|hours?|weeks?|months?)(?:\s+(?:of|after|from|following|before)\s+[^,.;]+)?|no later than\s+[^,.;]+|by\s+(?:{DATE_RE.pattern})|before\s+[^,.;]+|on or before\s+[^,.;]+|each\s+(?:month|quarter|year|week)|annually|monthly|quarterly)")
+
+def clause_audit(terms, obs, eff):
+    """No performance facts: give a complete, plain statement of every duty, right, prohibition,
+    deadline and condition, then Unclear (compliance cannot be decided without facts)."""
+    lines, n = [], 0
+    for s_ in split_sents(terms):
+        s_ = s_.strip().rstrip(".;")
+        if not s_: continue
+        dl = DEADLINE.search(s_); cond = COND.search(s_)
+        kind = "prohibition" if PROHIB.search(s_) else ("right" if RIGHT.search(s_) and not re.search(rf"(?i){MODAL}", s_) else
+               ("obligation" if re.search(rf"(?i){MODAL}|required|responsible for|liable|payable|is due|are due|to be paid|must be", s_) else ("condition" if cond else "term")))
+        m = re.match(r"(?i)^(?:the\s+)?([A-Z][A-Za-z&.' ]{0,40}?)\s+(shall|must|will|may|agrees|is|are|has|undertakes|commits|cannot)\b", s_)
+        who = m.group(1).strip() if m else None
+        n += 1
+        item = f"{n}. {who + ' (' + kind + ')' if who else kind.capitalize()}: {s_}"
+        extra = []
+        if dl: extra.append(f"deadline: {dl.group(0).strip()}")
+        if cond: extra.append(f"condition/exception: {s_[cond.start():].strip()}")
+        mon = money(s_)
+        if mon: extra.append("amount: " + ", ".join(fmt_money(c, x) for c, x in mon))
+        pc = re.findall(r"\d+(?:\.\d+)?\s?%", s_)
+        if pc: extra.append("percentage: " + ", ".join(pc))
+        if extra: item += " [" + "; ".join(extra) + "]"
+        lines.append(item)
+    duties = [l for l in lines if "bligation" in l.split(":")[0] or "rohibition" in l.split(":")[0]]
+    summ = (f"{len(duties)} obligation(s) and {len(lines) - len(duties)} other term(s) identified" +
+            (": " + "; ".join(re.sub(r"^\d+\. ", "", l).split(" [")[0] for l in lines[:6]) if lines else "") +
+            ". Verdict is Unclear: the text states the obligations but gives no performance facts (what was delivered or paid, and when) to decide compliance.")
+    return dict(verdict="Unclear", obligations=lines, summary=summ, confidence=0.75)
 
 def clauses_of(text):
     terms, _ = split_status(text)

@@ -4,7 +4,7 @@ POST /miner/contract-audit   {"contract": "<contract text and any status facts>"
 GET  /miner/contract-audit?contract=...
 GET  /miner/health
 Every answered request is appended to /var/log/coa-miner/requests.ndjson (time, input hash,
-verdict) as evidence of live use. The contract text itself is not logged.
+verdict, and the first 4000 characters of the text) as evidence of live use and for debugging.
 """
 import json, os, sys, time, hashlib, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -35,7 +35,7 @@ class H(BaseHTTPRequestHandler):
         t0 = time.time(); r = audit(contract)
         r["as_of"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()); r["miner"] = VERSION
         log({"t": r["as_of"], "via": via, "sha256": hashlib.sha256(contract.encode()).hexdigest(), "chars": len(contract),
-             "verdict": r["verdict"], "engine": r.get("engine"), "ms": int(1000 * (time.time() - t0)),
+             "verdict": r["verdict"], "engine": r.get("engine"), "text": contract[:4000], "ms": int(1000 * (time.time() - t0)),
              "ua": self.headers.get("User-Agent", "")[:80]})
         self._send(200, r)
     def do_GET(self):
