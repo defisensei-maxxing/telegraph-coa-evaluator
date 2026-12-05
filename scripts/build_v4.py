@@ -55,7 +55,7 @@ for r in prov:
     if c != j: out.append({"prompt": r["prompt"], "chosen": c, "rejected": j, "src": "B"})
 # C: relevance (wrong contract), same style on both sides
 pool = v3 + prov
-for r in R.sample(pool, 40):
+for r in R.sample(pool, 60):
     other = R.choice([x for x in pool if x is not r and ("Contract text:" in x["prompt"]) == ("Contract text:" in r["prompt"])])
     p = plain(r["prompt"]) if ("Contract text:" in r["prompt"] and R.random() < 0.5) else r["prompt"]
     out.append({"prompt": p, "chosen": r["chosen"], "rejected": other["chosen"], "src": "C"})
@@ -70,7 +70,7 @@ PAD = ["It is important to read the whole agreement, as other clauses may affect
        "Parties should keep good records and communicate in writing to avoid disputes.",
        "Courts usually interpret such provisions according to their ordinary meaning and commercial purpose.",
        "Legal advice should be taken where the stakes are significant."]
-for r in R.sample(v3, 90) + R.sample(prov, 60):
+for r in R.sample(v3, 70) + R.sample(prov, 0):
     c = r["chosen"]; cl = clause_of(r["prompt"])
     kind = R.choice(["vague", "evasive", "padded", "padded"])
     if kind == "vague":
