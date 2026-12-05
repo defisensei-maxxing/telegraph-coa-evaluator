@@ -84,6 +84,31 @@ for r in R.sample(v3, 90) + R.sample(prov, 60):
     p = plain(r["prompt"]) if ("Contract text:" in r["prompt"] and R.random() < 0.5) else r["prompt"]
     out.append({"prompt": p, "chosen": c, "rejected": rej, "src": "D"})
 
+# reference answers (kit 2026-12-05: the node shows the judge "### Reference" next to the answer).
+# A terse reference, not a copy of `chosen`, so the model learns to judge against it rather than
+# copy it. ~35% of rows keep no reference: the node falls back to the two-part input for those.
+VERD2 = re.compile(r"(Compliant|Partially compliant|Non-compliant|Unclear|NON-COMPLIANT|CONTRACT BREACH)")
+FACT = re.compile(r"(?:USD|EUR|GBP|INR|AUD|SGD) [\d,]+(?:\.\d+)?|\d{4}-\d{2}-\d{2}|\d+(?:\.\d+)?%|\b\d+(?:\.\d+)? ?(?:days?|d|min|h|units)\b|\b(?:MET LATE|MET|OVERDUE|PENDING|BREACH|VALID|LATE)\b")
+def terse(ans):
+    its = items(ans)
+    if its:
+        keep = its if len(its) <= 3 else R.sample(its, max(2, int(len(its) * 0.7)))
+        return "Key obligations: " + "; ".join(re.sub(r"\.$", "", x) for x in keep) + "."
+    m = VERD2.search(ans); v = m.group(1) if m else None
+    v = {"NON-COMPLIANT": "Non-compliant", "CONTRACT BREACH": "Non-compliant"}.get(v, v)
+    facts = []
+    for f in FACT.findall(ans):
+        if f not in facts: facts.append(f)
+    parties = []
+    for w in re.findall(r"\b(Vendor|Customer|Supplier|Buyer|Contractor|Owner|Consultant|Client|Developer|Company|Agency|Brand|Licensor|Licensee|Seller|Purchaser|Service Provider|Manufacturer|Distributor)\b", ans):
+        if w not in parties: parties.append(w)
+    out_ = f"Expected verdict: {v or 'see facts'}."
+    if parties: out_ += " Party bound: " + ", ".join(parties[:2]) + "."
+    if facts: out_ += " Key figures: " + ", ".join(facts[:10]) + "."
+    return out_
+for r in out:
+    r["truth"] = terse(r["chosen"]) if R.random() < 0.65 else ""
+
 # dedupe identical rejected texts beyond 2 uses (gate: no single rejected > 2%)
 seen = {}; final = []
 for r in out:
@@ -91,7 +116,10 @@ for r in out:
     if seen[k] <= 3 and r["chosen"] != r["rejected"]: final.append(r)
 R.shuffle(final)
 with open(os.path.join(D, "train_v4.jsonl"), "w") as f:
-    for r in final: f.write(json.dumps({k: r[k] for k in ("prompt", "chosen", "rejected")}, ensure_ascii=False) + "\n")
+    for r in final:
+        row = {k: r[k] for k in ("prompt", "chosen", "rejected")}
+        if r["truth"]: row["truth"] = r["truth"]
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
 with open(os.path.join(D, "train_v4_sources.jsonl"), "w") as f:
     for r in final: f.write(json.dumps({"src": r["src"]}) + "\n")
 from collections import Counter
