@@ -21,7 +21,7 @@ PY
 }
 echo "Signer (registering wallet): $ADDR"; echo "Anjoman account: $ACCOUNT"
 if [ "$TRACK" = LIST ]; then
-  M=$(msg list LIST -); S=$(cast wallet sign --private-key "$KEY" "$M")
+  M=$(printf 'Telegraph Hackathon S2\nAction: list\nIssued: %s' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"); S=$(cast wallet sign --private-key "$KEY" "$M")
   curl -sS -X POST $API/hackathon/signed/submissions/list -H 'Content-Type: application/json' -d "$(python3 -c 'import json,sys;print(json.dumps({"message":sys.argv[1],"signature":sys.argv[2]}))' "$M" "$S")"; echo; exit 0
 fi
 case $TRACK in MINER) F=miner_6351.json;; WASM) F=wasm_806.json;; EVAL) F=eval_rows.json;; *) echo "bad track"; exit 1;; esac
