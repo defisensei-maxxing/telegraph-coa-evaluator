@@ -28,7 +28,7 @@ case $TRACK in MINER) F=miner_6351.json;; WASM) F=wasm_806.json;; EVAL) F=eval_r
 TMP=$(mktemp); curl -fsSL "$RAW/docs/entries/$F" -o "$TMP"
 echo "--- entry fields ($F) ---"; python3 -m json.tool "$TMP"
 if [ "$TRACK" = EVAL ]; then
-  HASHES=$(curl -fsSL "$NODE/api/evalpool/submissions/mine?submitter=$ADDR&intent_id=CONTRACT_OBLIGATION_AUDIT" | python3 -c 'import json,sys;print("\n".join(r["row_hash"] for r in json.load(sys.stdin)["rows"] if r["status"] in ("admitted","eligible")))')
+  HASHES=$(curl -fsSL "$NODE/api/evalpool/submissions/mine?submitter=$ADDR&intent_id=CONTRACT_OBLIGATION_AUDIT" | python3 -c 'import json,sys;print("\n".join("0x"+r["row_hash"] for r in json.load(sys.stdin)["rows"] if r["status"] in ("admitted","eligible")))')
   echo "--- $(echo "$HASHES" | wc -l) row hashes to submit (one entry each) ---"; echo "$HASHES" | head -3; echo "..."
   EP=$API/hackathon/signed/eval-submissions
 else HASHES=$ITEM; EP=$API/hackathon/signed/submissions; fi
@@ -38,5 +38,6 @@ n=0; for H in $HASHES; do
   M=$(msg submit "$TRACK" "$H"); S=$(cast wallet sign --private-key "$KEY" "$M")
   R=$(curl -sS -w ' HTTP%{http_code}' -X POST "$EP" -H 'Content-Type: application/json' -d "$(body "$TMP" "$M" "$S")")
   n=$((n+1)); echo "[$n] $H -> ${R:0:300}"; sleep 1
+  if [ $n = 1 ] && ! echo "$R" | grep -q 'HTTP2'; then echo "First entry failed; stopping so nothing else is sent."; break; fi
 done
 unset KEY; rm -f "$TMP"
