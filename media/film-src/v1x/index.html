@@ -1,0 +1,155 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../lib/style.css">
+<style>
+#frame{position:absolute;left:100px;top:46px;width:1720px;height:940px;border-radius:20px;overflow:hidden;background:#0d0f13;box-shadow:0 50px 120px #000c,0 0 0 1px #ffffff14}
+#bar{position:absolute;left:0;top:0;right:0;height:46px;background:#16191f;border-bottom:1px solid #262b34;display:flex;align-items:center;padding-left:20px;gap:9px}
+#bar i{width:13px;height:13px;border-radius:50%;background:#2e333d;display:block}
+#url{margin-left:22px;flex:0 0 760px;height:28px;border-radius:8px;background:#0d0f13;color:#9aa1ac;font:500 16px 'Liberation Mono',monospace;display:flex;align-items:center;padding-left:14px}
+#url b{color:#3ddc84;font-weight:600;margin-right:8px}
+#vp{position:absolute;left:0;top:46px;width:1720px;height:894px;overflow:hidden}
+#vp img{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform,opacity}
+.ring{position:absolute;border:4px solid var(--acc);border-radius:14px;box-shadow:0 0 0 9999px #00000055,0 0 30px #ff5b1f88;pointer-events:none}
+#cur{position:absolute;width:34px;height:34px;left:0;top:0;z-index:20}
+.rip{position:absolute;width:80px;height:80px;border-radius:50%;border:4px solid var(--acc);transform:translate(-50%,-50%)}
+.tag2{position:absolute;font:700 30px 'Inter';white-space:nowrap;background:#14171d;border:1px solid #2e333d;border-left:10px solid var(--acc);border-radius:16px;padding:18px 28px;box-shadow:0 30px 70px #000b;transform:translate(-50%,-50%)}
+.tag2 small{display:block;font:500 19px 'Liberation Mono',monospace;color:var(--dim);margin-top:6px;letter-spacing:.06em}
+#cap{bottom:18px!important;font-size:27px!important;background:#07080bd0;padding:8px 18px;border-radius:10px}
+.big{font-weight:800;font-size:96px;letter-spacing:-.04em;white-space:nowrap;text-align:center}
+.mid{font:500 30px 'Liberation Mono',monospace;color:var(--dim);white-space:nowrap;text-align:center}
+.file{font:600 30px 'Liberation Mono',monospace;color:var(--paper);white-space:nowrap}
+.file span{color:var(--dim);font-weight:500}
+</style></head><body>
+<div id="stage"><div id="bg"></div><div id="grid"></div></div>
+<script src="../lib/motion.js"></script>
+<script>
+const O = 0.5;                       // voice starts at 0.5 s
+const v = x => x + O;
+const P = 'pages/';
+const W = 1720, H = 894;
+const st = $('stage');
+// ---------- browser scene ----------
+const frame = el('div', '', null, st); frame.id = 'frame';
+frame.innerHTML = '<div id="bar"><i></i><i></i><i></i><div id="url"><b>&#128274;</b>34-39-1-153.sslip.io/app</div></div><div id="vp"></div>';
+const vp = frame.querySelector('#vp');
+const pages = {};
+['s0_empty','s1_late','s2_buying','s3_hold','s4_ontime','s5_release'].forEach(n => { const i = document.createElement('img'); i.src = P + n + '.png'; vp.appendChild(i); pages[n] = i; });
+const ring = el('div', 'ring', null, vp);
+const cur = el('div', '', '<svg viewBox="0 0 24 24" width="34" height="34"><path d="M3 2l7.5 19 2.6-7.9L21 10.5z" fill="#f2efe8" stroke="#07080b" stroke-width="1.6" stroke-linejoin="round"/></svg>', vp); cur.id = 'cur';
+const rip = el('div', 'rip', null, vp);
+
+// page shown per time: [t, name]
+const SHOW = [[0,'s0_empty'],[v(9.75),'s1_late'],[v(16.15),'s2_buying'],[v(32.6),'s3_hold'],[v(45.9),'s4_ontime'],[v(47.6),'s2_buying'],[v(49.2),'s5_release']];
+// camera: [t, cx, cy, z]   (page pixels; z = screen px per page px)
+const CAM = [
+  [0, 960, 560, .9], [v(2.4), 960, 560, .9], [v(4.2), 960, 470, 1.15], [v(8.4), 960, 470, 1.15],
+  [v(9.0), 960, 330, 1.2], [v(10.6), 960, 400, 1.22], [v(14.3), 960, 420, 1.22],
+  [v(15.2), 900, 520, 1.15], [v(17), 960, 600, 1.0], [v(29.4), 960, 600, 1.0],
+  [v(31.4), 960, 720, 1.05], [v(34.4), 960, 800, 1.2], [v(35.6), 1300, 1040, 1.55], [v(39.8), 1300, 1040, 1.55],
+  [v(41.4), 960, 1170, 1.3], [v(44.6), 960, 1200, 1.3], [v(45.6), 900, 420, 1.15], [v(48.8), 900, 520, 1.05],
+  [v(50.0), 960, 800, 1.2], [v(52.8), 960, 860, 1.12],
+  [v(60.6), 960, 860, 1.12], [v(62.4), 960, 1640, 1.05], [v(65.2), 960, 1680, 1.05]];
+// cursor: [t, x, y] in page px; clicks at times
+const CUR = [[0, 1500, 900], [v(8.6), 1500, 900], [v(9.6), 1004, 268], [v(14.4), 1004, 268], [v(15.9), 452, 574], [v(29), 452, 574],
+  [v(44.9), 800, 700], [v(45.8), 846, 268], [v(46.9), 846, 268], [v(47.5), 452, 574], [v(52), 452, 574], [v(52.9), 1400, 760], [v(66), 1400, 760]];
+const CLICKS = [v(9.65), v(16.0), v(45.85), v(47.55)];
+// rings: [t0, t1, x, y, w, h] page px
+const RINGS = [[v(4.4), v(8.4), 960, 342, 1408, 420], [v(10.7), v(14.2), 960, 415, 1360, 215],
+  [v(34.3), v(35.4), 960, 750, 1380, 100], [v(35.7), v(40.1), 1302, 1060, 690, 420], [v(41.2), v(44.6), 960, 1175, 1380, 80],
+  [v(50.2), v(52.8), 960, 750, 1380, 100], [v(62.6), v(65.2), 960, 1650, 1410, 580]];
+
+function camAt(t) {
+  let a = CAM[0], b = CAM[0];
+  for (let i = 1; i < CAM.length; i++) { if (t <= CAM[i][0]) { a = CAM[i - 1]; b = CAM[i]; break; } a = b = CAM[i]; }
+  const p = a === b ? 1 : E.io3(clamp((t - a[0]) / (b[0] - a[0])));
+  return [a[1] + (b[1] - a[1]) * p, a[2] + (b[2] - a[2]) * p, a[3] + (b[3] - a[3]) * p];
+}
+function curAt(t) {
+  let a = CUR[0], b = CUR[0];
+  for (let i = 1; i < CUR.length; i++) { if (t <= CUR[i][0]) { a = CUR[i - 1]; b = CUR[i]; break; } a = b = CUR[i]; }
+  const p = a === b ? 1 : E.io3(clamp((t - a[0]) / (b[0] - a[0])));
+  return [a[1] + (b[1] - a[1]) * p, a[2] + (b[2] - a[2]) * p];
+}
+const scr = (c, x, y) => [W / 2 + (x - c[0]) * c[2], H / 2 + (y - c[1]) * c[2]];
+
+// ---------- overlays ----------
+const tagR = el('div', 'tag2', 'Routed &rarr; best-ranked miner<small>#6204 · CHAINSIGHT</small>', st);
+const tagD = el('div', 'tag2', 'Direct &rarr; miner #6351<small>SENSEI CONTRACT OBLIGATION AUDITOR</small>', st);
+const tagT = el('div', 'tag2', '<span class="mono">00.0 s</span><small>0.02 TEST USDC · 2 RECEIPTS</small>', st);
+const dis = img(P + 'result_disagree.png', 'ui', st); dis.style.width = '1500px';
+const disT = el('div', 'tag2', 'Providers disagree &rarr; HOLD for a human<small>NON-COMPLIANT vs COMPLIANT · $400,000 STAYS IN ESCROW</small>', st);
+// repo card
+const repo = el('div', 'scene', null, st);
+const rh = el('div', 'abs mid', 'github.com/defisensei-maxxing/', repo);
+const rt = el('div', 'abs big', 'telegraph-coa-evaluator', repo);
+const files = [['app/server.py', 'the Release Check app'], ['app/sample_checks.jsonl', '6 sample contracts'], ['deploy/app_runs.py', 'replay every check'], ['README.md', 'receipts & evidence']]
+  .map(([f, d]) => el('div', 'abs file', f + '  <span>— ' + d + '</span>', repo));
+// end card
+const end = el('div', 'scene', null, st);
+const e1 = el('div', 'abs big', 'Release Check', end);
+const e2 = el('div', 'abs s', 'Two independent audits, before a single dollar moves.', end);
+const e3 = el('div', 'abs mid', 'Telegraph Hackathon S2 · Apps · Legal mission', end);
+
+window.render = function (t) {
+  // browser frame in/out
+  const fin = k(t, 0, .9, 0, 1, E.outExpo), fout = k(t, v(65.3), v(66.1), 0, 1, E.in3);
+  T(frame, { x: 0, y: (1 - fin) * 120 + fout * -60, s: .96 + .04 * fin - .04 * fout, o: fin * (1 - fout) }); frame.style.left = '100px'; frame.style.top = '46px';
+  frame.style.transform = `translateY(${(1 - fin) * 120 - fout * 60}px) scale(${.96 + .04 * fin - .04 * fout})`;
+  const c = camAt(t);
+  let curName = SHOW[0][1], prevName = null, since = 99;
+  for (let i = 0; i < SHOW.length; i++) if (t >= SHOW[i][0]) { prevName = i ? SHOW[i - 1][1] : null; curName = SHOW[i][1]; since = t - SHOW[i][0]; }
+  for (const n in pages) {
+    const im = pages[n]; let op = 0;
+    if (n === curName) op = prevName ? clamp(since / .25) : 1;
+    else if (n === prevName && since < .25) op = 1;
+    im.style.opacity = op; im.style.display = op ? '' : 'none';
+    im.style.transform = `translate(${W / 2 - c[0] * c[2]}px,${H / 2 - c[1] * c[2]}px) scale(${c[2]})`;
+    im.style.zIndex = n === curName ? 2 : 1;
+  }
+  // cursor + click ripple
+  const cp = curAt(t), cs = scr(c, cp[0], cp[1]);
+  let press = 1, ripP = -1, ripAt = null;
+  for (const ct of CLICKS) { const d = t - ct; if (d > -.12 && d < .12) press = .82; if (d >= 0 && d < .5) { ripP = d / .5; ripAt = ct; } }
+  cur.style.transform = `translate(${cs[0] - 4}px,${cs[1] - 3}px) scale(${press})`; cur.style.zIndex = 20;
+  const cvis = t > .8 && t < v(65.2); cur.style.display = cvis ? '' : 'none';
+  if (ripP >= 0) { rip.style.display = ''; rip.style.left = cs[0] + 'px'; rip.style.top = cs[1] + 'px'; rip.style.opacity = 1 - ripP; rip.style.transform = `translate(-50%,-50%) scale(${.3 + ripP * 1.2})`; rip.style.zIndex = 19; } else rip.style.display = 'none';
+  // ring
+  const R = RINGS.find(r => t >= r[0] && t < r[1]);
+  if (R) { const a = scr(c, R[2] - R[4] / 2, R[3] - R[5] / 2), b = scr(c, R[2] + R[4] / 2, R[3] + R[5] / 2);
+    const o = clamp(Math.min((t - R[0]) / .3, (R[1] - t) / .3)); ring.style.display = ''; ring.style.opacity = o; ring.style.zIndex = 10;
+    Object.assign(ring.style, { left: a[0] + 'px', top: a[1] + 'px', width: (b[0] - a[0]) + 'px', height: (b[1] - a[1]) + 'px' }); } else ring.style.display = 'none';
+  // route tags (stage coords are px from top-left; tag2 centred)
+  const tg = (e, t0, t1, x, y) => { const o = clamp(Math.min((t - t0) / .35, (t1 - t) / .3)); const e2_ = E.outExpo(clamp((t - t0) / .5));
+    e.style.display = o > 0 ? '' : 'none'; e.style.opacity = o; e.style.left = x + 'px'; e.style.top = (y + (1 - e2_) * 40) + 'px'; e.style.zIndex = 30; };
+  tg(tagR, v(19.6), v(29.4), 1290, 690); tg(tagD, v(22.6), v(29.4), 1290, 840);
+  tg(tagT, v(29.5), v(32.4), 1290, 760);
+  tagT.querySelector('.mono').textContent = (k(t, v(29.6), v(31.9), 0, 14.9, E.out3)).toFixed(1) + ' s';
+  // disagreement beat
+  const dIn = clamp((t - v(53.1)) / .5), dOut = clamp((t - v(60.3)) / .4), dOp = E.out3(dIn) * (1 - dOut);
+  T(dis, { x: 0, y: -60 + (1 - E.outExpo(dIn)) * 80, s: .92, o: dOp }); dis.style.zIndex = 30;
+  tg(disT, v(54.8), v(60.3), 960, 900);
+  const tagDim = Math.max(clamp((t - v(19.4)) / .4) * (1 - clamp((t - v(32.4)) / .4)), 0) * .45;
+  frame.style.filter = dOp > 0 ? `blur(${dOp * 10}px) brightness(${1 - dOp * .6})` : (tagDim > 0 ? `brightness(${1 - tagDim})` : 'none');
+  // repo card
+  const r0 = v(65.6), r1 = v(71.2); repo.style.display = t >= r0 - .1 && t < r1 + .1 ? '' : 'none';
+  if (repo.style.display === '') { const o = clamp(Math.min((t - r0) / .3, (r1 - t) / .3));
+    T(rh, { y: -260 + (1 - E.outExpo(clamp((t - r0) / .6))) * 30, o }); T(rt, { y: -175, s: .78 + .02 * E.outExpo(clamp((t - r0) / .8)), o });
+    files.forEach((f, i) => { const a = E.outExpo(clamp((t - r0 - .5 - i * .35) / .6)); f.style.left = '520px'; f.style.top = (480 + i * 82) + 'px'; f.style.transform = `translateX(${(1 - a) * 60}px)`; f.style.opacity = a * o; f.style.position = 'absolute'; }); }
+  // end card
+  const n0 = v(71.4); end.style.display = t >= n0 ? '' : 'none';
+  if (t >= n0) { wordsIn(window._e1 || (window._e1 = splitWords(e1, 'Release Check')), t, n0, .1, .6);
+    T(e1, { y: -70, o: 1 }); T(e2, { y: 40, o: k(t, n0 + .9, n0 + 1.5, 0, 1) }); T(e3, { y: 140, o: k(t, n0 + 1.8, n0 + 2.4, 0, 1) }); }
+  // captions
+  const off = O, cc = window.CAPS.find(([a, b]) => t >= a + off && t < b + off); let cap = $('cap');
+  if (!cap) { cap = el('div', '', null, st); cap.id = 'cap'; cap.style.zIndex = 50; }
+  cap.textContent = cc ? cc[2] : ''; cap.style.opacity = cc ? clamp(Math.min((t - cc[0] - off) / .12, (cc[1] + off - t) / .12)) : 0;
+};
+window.CAPS = [[0,1.74,"Now let's walk through the live app."],[2.43,3.69,"This is Release Check."],[4.05,8.51,"Paste the contract and the delivery facts, or load an example."],
+ [8.91,14.19,"The late delivery: a beta release due June 30 that never shipped."],[14.64,16.35,"One click: Check before paying."],
+ [16.81,19.25,"Release Check buys two paid audits on Telegraph."],[19.67,22.34,"One through the network's router, to the best-ranked miner."],
+ [22.73,29.10,"One direct to miner 6351, as an independent second opinion."],[29.57,34.44,"About 15 seconds and 2¢ of test USDC later: HOLD."],
+ [34.86,40.02,"Both say non-compliant: obligation 2 is 154 days overdue."],[40.39,44.72,"Each audit shows its provider, verdict and receipt hash."],
+ [45.24,48.72,"Now the on-time example. Same flow, two fresh purchases."],[48.92,52.82,"Every obligation met, so the decision is RELEASE."],
+ [53.19,60.39,"If the providers disagree, the payment is held for a human."],[60.85,65.18,"Every run is logged: decision, both verdicts, spend."],
+ [65.54,70.87,"Code, sample cases and run script are on GitHub. Reproduce it yourself."],[71.45,75.7,"Release Check: two independent audits, before a single dollar moves."]];
+window.DUR = v(78.6);
+</script></body></html>

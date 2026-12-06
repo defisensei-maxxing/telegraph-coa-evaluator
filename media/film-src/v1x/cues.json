@@ -1,0 +1,10 @@
+{"dur":79.1,"vo":"audio/wa.mp3","vo_at":0.5,"music":"audio/bed_loop.wav","music_gain":0.18,"cues":[
+[0.1,"whoosh_in",-6],
+[10.15,"tick1",-8],[16.5,"tick1",-8],
+[20.1,"coin",-10],[23.1,"coin",-10],
+[33.1,"stamp",-4],
+[46.35,"tick1",-8],[48.05,"tick1",-8],
+[49.7,"pop",-6],
+[53.6,"whoosh_in",-6],[60.8,"whoosh_out",-8],
+[66.1,"whoosh_long",-8],
+[71.9,"slam0",-3]]}
