@@ -1,0 +1,97 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../lib/style.css">
+<style>.dot{width:34px;height:34px;border-radius:50%;background:var(--paper)}.mini{width:150px;height:96px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.u{text-decoration:underline;text-decoration-color:var(--acc);text-decoration-thickness:5px;text-underline-offset:6px;color:var(--acc);font-weight:700}</style></head><body>
+<div id="stage"><div id="bg"></div><div id="grid"></div></div>
+<script src="../lib/motion.js"></script>
+<script>
+const B = window.B || {hook:0, harder:13.7, mistakes:24.0, honest:31.5, result:36.5, fin:46.3};
+window.VO_AT=0.5; window.CAPS=[[0, 1.96, "Here's a problem nobody saw coming."], [2.49, 7.73, "The network's own test showed the base model scoring 29 out of 29 on contract audits."], [8.11, 10.98, "A perfect score. That doesn't mean it's perfect."], [11.32, 12.81, "It means the test is too easy."], [13.22, 16.25, "So we wrote a harder one. 40 new question pairs."], [16.48, 20.7, "Each wrong answer looks right. It's fluent, confident, well formatted\u2026"], [20.98, 23.18, "and it makes exactly one real mistake."], [23.54, 26.92, "An ignored damages cap. Calendar days instead of business days."], [27.23, 30.59, "A missed grace period. The clause that says the schedule wins."], [30.96, 35.66, "Every figure is computed by a script, and every row is honestly labelled synthetic."], [36.01, 39.58, "The result: 40 out of 40 accepted. Zero rejected."], [39.88, 43.3, "And the contract-audit pool now has the three contributors it needs."]];
+const gridEl=$('grid'); window.always=(t)=>{gridEl.style.transform=`translate(${(t*6)%80}px,${(t*3)%80}px)`};
+
+/* B1: a perfect score is a warning */
+scene(B.hook,B.harder,(R)=>{
+  const d=B.harder-B.hook;
+  const lab=el('div','abs badge','NETWORK TEST · BASE MODEL · CONTRACT AUDITS',R);
+  const dots=[...Array(29)].map(()=>el('div','abs dot',null,R));
+  const n=el('div','abs h',null,R); n.style.fontSize='260px';
+  const per=el('div','abs h',null,R); per.style.fontSize='72px'; const pw=splitWords(per,'A perfect score?');
+  const easy=el('div','abs h acc',null,R); easy.style.fontSize='110px'; const ew=splitWords(easy,'The test is too easy.');
+  return (t)=>{const fo=k(t,d-.35,d,1,0);
+    T(lab,{y:-430,o:k(t,2.6,2.9,0,1)*fo});
+    dots.forEach((e,i)=>{const t0=3.0+i*.06,c=i%15,r=Math.floor(i/15); T(e,{x:-532+c*76,y:-300+r*76,s:keys(t,[[t0,0],[t0+.25,1,E.outBack]]),o:(t>t0?1:0)*k(t,11.4,11.8,1,.25)*fo});});
+    n.innerHTML=count(t,4.8,6.8,0,29,v=>Math.round(v))+'<span style="font-size:.4em;color:var(--dim)">/29</span>';
+    T(n,{y:60,o:k(t,4.8,4.9,0,1)*k(t,11.4,11.8,1,0)});
+    T(per,{y:260,o:k(t,8.6,8.7,0,1)*k(t,11.4,11.8,1,0)}); wordsIn(pw,t,8.6,.09);
+    T(easy,{y:120,o:k(t,11.9,12.0,0,1)*fo,s:keys(t,[[11.9,1.25],[12.3,1,E.outBack]])}); wordsIn(ew,t,11.9,.08);
+  };
+});
+
+/* B2: forty harder pairs, a deck fans out */
+scene(B.harder,B.mistakes,(R)=>{
+  const d=B.mistakes-B.harder;
+  const cards=[...Array(40)].map(()=>el('div','abs mini',null,R));
+  const n=el('div','abs h',null,R); n.style.fontSize='220px';
+  const l=el('div','abs h',null,R); l.style.fontSize='64px'; const lw=splitWords(l,'new question pairs');
+  const s=el('div','abs s',null,R); s.style.fontSize='40px'; const sw=splitWords(s,'each wrong answer looks right — and makes one real mistake');
+  return (t)=>{const fo=k(t,d-.35,d,1,0);
+    cards.forEach((e,i)=>{const t0=1.4+i*.035, c=i%10,r=Math.floor(i/10); const p=k(t,t0,t0+.6,0,1,E.outExpo);
+      T(e,{x:(-760+c*168)*p,y:(140+r*112)*p+(1-p)*500,r:(1-p)*(i%2?8:-8),o:(t>t0?1:0)*fo});});
+    n.textContent=count(t,1.4,2.8,0,40); T(n,{y:-300,o:k(t,1.4,1.5,0,1)*fo});
+    T(l,{y:-160,o:k(t,2.0,2.1,0,1)*fo}); wordsIn(lw,t,2.0,.08);
+    T(s,{y:-70,o:k(t,3.3,3.4,0,1)*fo}); wordsIn(sw,t,3.3,.06);
+  };
+});
+
+/* B3: the mistakes, one per beat (real rows from the upload) */
+scene(B.mistakes,B.honest,(R)=>{
+  const d=B.honest-B.mistakes;
+  const rows=[
+   {tag:'IGNORED DAMAGES CAP',q:'CAD 150,000 order · 1%/day after a 7-day grace · capped at 5% · delivered 20 days late',good:'13 days × 1% = 13% → capped at 5% → <b>CAD 7,500</b>',bad:'13 × 1% = 13% of CAD 150,000 → <span class="u">CAD 19,500</span>'},
+   {tag:'CALENDAR DAYS, NOT BUSINESS DAYS',q:'20 business days’ notice · weekends excluded · received Friday 15 May 2026',good:'20 business days → ends <b>Friday 12 June 2026</b>',bad:'adding 20 days → ends <span class="u">Thursday 4 June 2026</span>'},
+   {tag:'THE SCHEDULE WINS',q:'master terms: 30 days · project schedule: 60 days · schedules take precedence · kickoff 8 May 2026',good:'schedule prevails → due <b>7 July 2026</b>',bad:'follow the stricter one → due <span class="u">7 June 2026</span>'}];
+  const R2=rows.map(r=>{const g=el('div','abs',null,R);
+    const tag=el('div','abs badge acc',r.tag,g); const q=el('div','abs card2','<div class="lbl" style="color:var(--dim)">QUESTION</div><div class="q">'+r.q+'</div>',g); q.style.width='1500px';
+    const good=el('div','abs card2','<div class="lbl" style="color:var(--paper)">CHOSEN</div><div class="q">'+r.good+'</div>',g);
+    const bad=el('div','abs card2','<div class="lbl acc">REJECTED</div><div class="q">'+r.bad+'</div>',g);
+    good.style.width=bad.style.width='730px'; return {g,tag,q,good,bad};});
+  return (t)=>{const step=d/3;
+    R2.forEach((r,i)=>{const t0=i*step, lt=t-t0, on=lt>=0&&lt<step; r.g.style.display=on?'':'none'; if(!on)return;
+      const out=k(lt,step-.35,step,1,0);
+      T(r.g,{});r.g.style.transform='none';r.g.style.position='absolute';r.g.style.inset='0';
+      T(r.tag,{y:-400,o:k(lt,0,.2,0,1)*out});
+      T(r.q,{y:keys(lt,[[0,-120],[.4,-230,E.outExpo]]),o:k(lt,0,.2,0,1)*out});
+      T(r.good,{x:-390,y:keys(lt,[[.5,300],[1.0,90,E.outExpo]]),ry:8,o:k(lt,.5,.7,0,1)*out});
+      T(r.bad,{x:390,y:keys(lt,[[.8,300],[1.3,90,E.outExpo]]),ry:-8,o:k(lt,.8,1.0,0,1)*out,r:keys(lt,[[2.0,0],[2.12,1.5,E.out3],[2.35,0,E.outBack]])});
+    });
+  };
+});
+
+/* B4: honest provenance */
+scene(B.honest,B.result,(R)=>{
+  const d=B.result-B.honest;
+  const code=el('div','abs rec',`<span class="k">"provenance": </span>{<span class="k">"source_kind"</span>: <span class="a">"synthetic"</span>}
+<span class="k">figures      </span><span class="v">computed by scripts/gen_evalpool.py</span>
+<span class="k">similarity   </span><span class="v">max 0.51 between prompts</span>
+<span class="k">vs training  </span><span class="v">0.15 trigram overlap</span>`,R);
+  return (t)=>{const fo=k(t,d-.35,d,1,0); T(code,{y:keys(t,[[0,300],[.6,0,E.outExpo]]),rx:6,o:k(t,0,.2,0,1)*fo});};
+});
+
+/* B5: result */
+scene(B.result,B.fin+5,(R)=>{
+  const a=el('div','abs h',null,R); a.style.fontSize='230px';
+  const al=el('div','abs s','accepted',R);
+  const r=el('div','abs h',null,R); r.style.fontSize='230px'; r.style.color='#4a505b'; r.textContent='0';
+  const rl=el('div','abs s','rejected',R);
+  const subs=[0,1,2].map(()=>el('div','abs dot',null,R)); subs.forEach(e=>{e.style.width=e.style.height='70px'});
+  const sl=el('div','abs s',null,R); sl.innerHTML='contributors in the pool · <span class="acc">3 of 3 needed</span>';
+  const id=el('div','abs badge','EVAL MATERIAL · CONTRACT_OBLIGATION_AUDIT · TRACK 03',R);
+  return (t)=>{
+    a.innerHTML=count(t,0,1.4,0,40)+'<span style="font-size:.4em;color:var(--dim)">/40</span>';
+    T(a,{x:-380,y:-120,o:k(t,0,.1,0,1)}); T(al,{x:-380,y:30,o:k(t,.4,.7,0,1)});
+    T(r,{x:380,y:-120,o:k(t,1.2,1.3,0,1),s:keys(t,[[1.2,1.3],[1.5,1,E.outBack]])}); T(rl,{x:380,y:30,o:k(t,1.4,1.7,0,1)});
+    subs.forEach((e,i)=>{const t0=2.6+i*.35; T(e,{x:-120+i*120,y:230,s:keys(t,[[t0,0],[t0+.3,1,E.outBack]]),o:t>t0?1:0}); e.style.background=i===2?'var(--acc)':'var(--paper)';});
+    T(sl,{y:330,o:k(t,3.6,3.9,0,1)}); T(id,{y:-420,o:k(t,4.2,4.5,0,1)});
+  };
+});
+render(0);
+</script></body></html>

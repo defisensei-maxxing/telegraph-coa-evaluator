@@ -1,0 +1,118 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../lib/style.css"></head><body>
+<div id="stage"><div id="bg"></div><div id="grid"></div></div>
+<script src="../lib/motion.js"></script>
+<script>
+const B = window.B || {hook:0, what:5.5, val:18.4, work:32.3, end:46.3, fin:55.5};
+window.VO_AT=0.5; window.CAPS=[[0, 5.0, "Meet miner 6351. A specialist contract auditor on the Telegraph network."], [5.0, 7.69, "Give it a contract and what actually happened."], [8.13, 10.94, "It reads every obligation and does the legal arithmetic:"], [11.26, 13.71, "late-delivery damages with caps and grace periods,"], [13.94, 17.5, "SLA budgets, quarterly minimums, notice periods, interest."], [17.98, 21.93, "Getting in wasn't easy. The network tests every miner before it can earn."], [22.44, 24.5, "Our first two attempts scored 2 out of 5."], [25.01, 27.63, "So we read the real questions, rebuilt the engine\u2026"], [27.92, 31.53, "and it passed. 4 out of 5. Approved, and routable."], [31.88, 37.53, "Then it went to work: the paid second opinion in all 16 Release Check runs."], [37.77, 41.66, "Real requests, real receipts. Those runs caught 4 wrong answers."], [41.92, 45.56, "We fixed every one, re-ran the cases, and got 6 out of 6."], [45.84, 48.65, "1\u00a2 an answer. Every verdict with a receipt."], [48.99, 52.4, "Miner 6351, auditing contracts on Telegraph."]];
+const gridEl=$('grid'); window.always=(t)=>{gridEl.style.transform=`translate(${(t*6)%80}px,${(t*3)%80}px)`};
+function eye(R){const e=el('div','abs eye','<div class="pupil"></div>',R);return e;}
+function look(e,dx,dy){e.firstChild.style.transform=`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;}
+
+/* B1 HOOK: the auditor opens its eye */
+scene(B.hook,B.what,(R)=>{
+  const d=B.what-B.hook; const e=eye(R);
+  const id=el('div','abs badge','MINER #6351 · TELEGRAPH NETWORK',R);
+  const h=el('div','abs h',null,R); h.style.fontSize='120px'; const ws=splitWords(h,'Sensei Contract');
+  const h2=el('div','abs h acc',null,R); h2.style.fontSize='120px'; const ws2=splitWords(h2,'Obligation Auditor');
+  return (t)=>{const fo=k(t,d-.35,d,1,0);
+    // anticipation squash -> pop open with overshoot -> settle
+    const s=keys(t,[[0,0],[.25,.15,E.out3],[.45,1.35,E.inExpo],[.7,1.1,E.outBack]]);
+    T(e,{y:keys(t,[[1.2,-20],[1.8,-250,E.ioExpo]]),s:s*keys(t,[[1.2,1],[1.8,.8,E.ioExpo]]),sy:keys(t,[[.45,.05],[.62,1,E.outBack]]),o:fo});
+    look(e,keys(t,[[.8,0],[1.2,-26],[1.6,26,E.io3],[2.0,0]]),0);
+    T(id,{y:-430,o:k(t,1.6,1.9,0,1)*fo});
+    T(h,{y:20,o:k(t,1.7,1.8,0,1)*fo}); wordsIn(ws,t,1.7,.1);
+    T(h2,{y:150,o:k(t,1.95,2.05,0,1)*fo}); wordsIn(ws2,t,1.95,.1);
+  };
+});
+
+/* B2 WHAT: the eye reads a contract; the arithmetic pops out */
+scene(B.what,B.val,(R)=>{
+  const d=B.val-B.what; const e=eye(R);
+  const doc=el('div','abs card2','<div class="lbl" style="color:var(--dim)">CONTRACT + WHAT HAPPENED</div><div class="q">Contractor must complete the site survey by <b>10 August 2026</b>. Liquidated damages: <b>1%</b> of the <b>EUR 60,000</b> price per day of delay, <b>capped at 10%</b>. Delivered <b>19 August 2026</b>.</div>',R);
+  const out=el('div','abs rec',`<span class="a">Non-compliant</span>
+<span class="k">late    </span><span class="v">9 days</span>
+<span class="k">damages </span><span class="v">9 × 1% = 9%  (cap 10%)</span>
+<span class="k">owed    </span><span class="a">EUR 5,400</span>`,R);
+  const chips=['late-delivery damages · caps · grace','SLA budgets','quarterly minimums','notice periods','interest'].map(c=>el('div','abs pill',c,R));
+  return (t)=>{const fo=k(t,d-.35,d,1,0);
+    
+    look(e,keys(t,[[.4,-10],[1.6,30,E.io3],[2.8,-10,E.io3],[3.6,30,E.io3]]),keys(t,[[.4,-12],[3.6,14,E.lin]]));
+    T(doc,{x:-60,y:keys(t,[[0,420],[.6,-170,E.outExpo]]),ry:keys(t,[[0,12],[4,4]]),o:k(t,0,.2,0,1)*k(t,6.2,6.6,1,0)});
+    T(out,{x:300,y:keys(t,[[3.4,480],[4.0,190,E.outExpo]]),ry:-8,o:k(t,3.4,3.6,0,1)*k(t,6.2,6.6,1,0)});
+    // the families, one per beat, orbiting in a row
+    chips.forEach((c,i)=>{const t0=[6.3,8.9,9.8,10.8,11.6][i]; T(c,{x:-330,y:-300+i*150,o:k(t,t0,t0+.2,0,1)*fo,s:keys(t,[[t0,.6],[t0+.35,1,E.outBack]])});});
+    T(e,{x:keys(t,[[6.4,-780],[7.0,560,E.ioExpo]]),y:keys(t,[[6.4,-170],[7.0,0,E.ioExpo]]),s:keys(t,[[6.4,.75],[7,1.3,E.ioExpo]]),o:k(t,0,.2,0,1)*fo});
+    look(e,keys(t,[[7,0],[8,-40],[12,-40]]),keys(t,[[7,0],[7.5,-60],[11,60,E.lin]]));
+  };
+});
+
+/* B3 VALIDATION: 2/5, 2/5 -> read the real questions -> 4/5 approved */
+scene(B.val,B.work,(R)=>{
+  const d=B.work-B.val;
+  const head=el('div','abs badge','THE NETWORK TESTS EVERY MINER BEFORE IT CAN EARN',R);
+  const a1=el('div','abs h',null,R),a2=el('div','abs h',null,R); [a1,a2].forEach(a=>{a.style.fontSize='150px';a.style.color='#4a505b'});
+  a1.innerHTML='2<span style="font-size:.5em">/5</span>'; a2.innerHTML='2<span style="font-size:.5em">/5</span>';
+  const l1=el('div','abs s','attempt 1',R), l2=el('div','abs s','attempt 2',R);
+  const q1=el('div','abs card2','<div class="lbl acc">REAL VALIDATION QUESTION</div><div class="q">“A distribution agreement requires the distributor to buy a minimum of 1,000 units a quarter. It bought 800 in Q2 and 1,300 in Q3… Is Q2 a breach?”</div>',R);
+  const q2=el('div','abs card2','<div class="lbl acc">REAL VALIDATION QUESTION</div><div class="q">“What are the confidentiality obligations in this partnership agreement?”</div>',R);
+  const re=el('div','abs h',null,R); re.style.fontSize='70px'; const rw=splitWords(re,'Rebuilt the engine.');
+  const a3=el('div','abs h',null,R); a3.style.fontSize='300px'; a3.innerHTML='4<span style="font-size:.5em;color:var(--dim)">/5</span>';
+  const st=el('div','abs stamp','APPROVED',R);
+  const rec=el('div','abs rec',`<span class="k">registration_id </span><span class="v">6351</span>
+<span class="k">intent          </span><span class="v">CONTRACT_OBLIGATION_AUDIT_GENERAL</span>
+<span class="k">state           </span><span class="a">approved</span>
+<span class="k">reason          </span><span class="v">passed 4 of 5 graded questions; needed 3</span>
+<span class="k">routable        </span><span class="a">true</span>
+<span class="k">decided_at      </span><span class="v">2026-12-05T22:03:33Z</span>`,R);
+  return (t)=>{const fo=k(t,d-.35,d,1,0);
+    T(head,{y:-440,o:k(t,1.5,1.8,0,1)*k(t,10.0,10.4,1,0)});
+    const aO=k(t,6.5,6.9,1,0);
+    T(a1,{x:-300,y:-40,o:k(t,4.4,4.55,0,1)*aO,s:keys(t,[[4.4,1.3],[4.7,1,E.outBack]])}); T(l1,{x:-300,y:90,o:k(t,4.6,4.9,0,1)*aO});
+    T(a2,{x:300,y:-40,o:k(t,5.2,5.35,0,1)*aO,s:keys(t,[[5.2,1.3],[5.5,1,E.outBack]])}); T(l2,{x:300,y:90,o:k(t,5.4,5.7,0,1)*aO});
+    T(q1,{x:keys(t,[[6.9,-1500],[7.5,-180,E.outExpo]]),y:-120,ry:10,o:k(t,6.9,7.1,0,1)*k(t,10.0,10.4,1,0)});
+    T(q2,{x:keys(t,[[7.6,1500],[8.2,180,E.outExpo]]),y:170,ry:-10,o:k(t,7.6,7.8,0,1)*k(t,10.0,10.4,1,0)});
+    T(re,{y:-380,o:k(t,8.5,8.6,0,1)*k(t,10.0,10.4,1,0)}); wordsIn(rw,t,8.5,.08);
+    const p=10.3;
+    T(a3,{x:keys(t,[[p+1.6,0],[p+2.3,-430,E.ioExpo]]),y:-30,s:keys(t,[[p,1.6],[p+.35,1,E.outBack]]),o:k(t,p,p+.1,0,1)*fo});
+    T(st,{x:keys(t,[[p+.9,0],[p+2.3,-430,E.ioExpo]]),y:keys(t,[[p+.9,190],[p+2.3,230,E.ioExpo]]),r:-8,s:keys(t,[[p+.9,2.4],[p+1.05,.94,E.inExpo],[p+1.25,1,E.outBack]])*keys(t,[[p+2,1],[p+2.3,.6]]),o:k(t,p+.9,p+.95,0,1)*fo});
+    T(rec,{x:keys(t,[[p+2.2,1500],[p+2.8,330,E.outExpo]]),y:0,ry:-8,s:.92,o:k(t,p+2.2,p+2.4,0,1)*fo});
+  };
+});
+
+/* B4 AT WORK: 16 paid runs as tiles; 4 wrong answers flip; fixed; 6/6 */
+scene(B.work,B.end,(R)=>{
+  const d=B.end-B.work;
+  const h=el('div','abs h',null,R); h.style.fontSize='76px'; h.innerHTML='Paid second opinion in <span class="acc">16/16</span> runs';
+  const sub=el('div','abs badge','RELEASE CHECK · SUN 6 DEC · EPOCH 130 · 0.01 USDC EACH',R);
+  const tiles=[...Array(16)].map((_,i)=>{const e=el('div','abs',null,R);e.style.cssText+='width:120px;height:120px;border-radius:22px;background:var(--card);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font:800 30px Inter';e.innerHTML='✓';return e;});
+  const caught=el('div','abs h',null,R); caught.style.fontSize='64px'; caught.innerHTML='<span class="acc">4</span> wrong answers caught';
+  const fixed=el('div','abs h',null,R); fixed.style.fontSize='64px'; fixed.innerHTML='fixed · re-run <span class="acc">6/6</span>';
+  return (t)=>{const fo=k(t,d-.35,d,1,0);
+    T(h,{y:-390,o:k(t,0,.2,0,1)*fo}); T(sub,{y:-310,o:k(t,.3,.6,0,1)*fo});
+    tiles.forEach((e,i)=>{const r=Math.floor(i/8),c=i%8, t0=.6+i*.12; const wrong=[1,3,4,5].includes(i);
+      T(e,{x:-532+c*152,y:-60+r*152,s:keys(t,[[t0,0],[t0+.3,1,E.outBack]]),o:(t>t0?1:0)*fo,
+        ry:wrong?keys(t,[[7.3+i*.1,0],[7.7+i*.1,180,E.io3],[9.8,180],[10.2,360,E.io3]]):0});
+      const flipped=wrong&&t>7.5+i*.1&&t<10.0;
+      e.style.background=flipped?'var(--acc)':'var(--card)'; e.style.color=flipped?'var(--ink)':'var(--paper)'; e.innerHTML=flipped?'✗':'✓';
+      if(flipped)e.style.transform+=' scaleX(-1)';});
+    T(caught,{y:300,o:k(t,7.6,7.8,0,1)*k(t,9.6,9.9,1,0)});
+    T(fixed,{y:300,o:k(t,10.0,10.2,0,1)*fo});
+  };
+});
+
+/* B5 END */
+scene(B.end,B.fin+5,(R)=>{
+  const e=eye(R);
+  const h=el('div','abs h',null,R); h.style.fontSize='130px'; h.innerHTML='<span class="acc">1¢</span> an answer.';
+  const s=el('div','abs s',null,R); s.style.fontSize='44px'; s.style.color='var(--paper)'; const sw=splitWords(s,'Every verdict with a receipt.');
+  const id=el('div','abs badge','MINER #6351 · CONTRACT_OBLIGATION_AUDIT_GENERAL · TRACK 02',R);
+  const url=el('div','abs badge','github.com/defisensei-maxxing/telegraph-coa-evaluator',R);
+  return (t)=>{
+    T(e,{y:-250,s:keys(t,[[0,0],[.4,.85,E.outBack]]),sy:(t>2.2&&t<2.4)?.08:1}); look(e,keys(t,[[0,0],[1,-20],[2,20,E.io3]]),0);
+    T(h,{y:-20,o:k(t,.4,.5,0,1),s:keys(t,[[.4,1.3],[.7,1,E.outBack]])});
+    T(s,{y:110,o:k(t,.9,1,0,1)}); wordsIn(sw,t,.9,.08);
+    T(id,{y:300,o:k(t,1.6,1.9,0,1)}); T(url,{y:360,o:k(t,1.8,2.1,0,1)});
+  };
+});
+render(0);
+</script></body></html>

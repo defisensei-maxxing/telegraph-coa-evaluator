@@ -1,0 +1,75 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../lib/style.css">
+<style>.dot{width:30px;height:30px;border-radius:50%;background:var(--paper)}.ans{width:420px;height:230px;border-radius:20px;background:var(--card);border:2px solid var(--line);padding:26px;font:500 24px/1.5 Inter;color:#cfd3da}</style></head><body>
+<div id="stage"><div id="bg"></div><div id="grid"></div></div>
+<script src="../lib/motion.js"></script>
+<script>
+const B = window.B || {hook:0, bars:6.85, node:16.3, lesson:29.7, fin:36.6};
+window.VO_AT=0.5; window.CAPS=[[0, 5.98, "Adapter #806. A judge for contract audits, trained on Telegraph's new foundation model."], [6.35, 9.64, "On 50 held-out questions it beat the base model clearly."], [10.02, 11.89, "78% against 54%."], [12.3, 15.27, "And with a reference answer, 92% against 58%."], [15.84, 19.34, "Then the network ran its own test. 28 out of 29."], [19.85, 22.51, "96.6%\u2026 and rejected."], [23.07, 28.74, "Not because it was wrong, but because the base model scored a perfect 29, and a new adapter has to win by 2."], [29.23, 33.6, "That told us what was really missing: harder questions. So we built them."]];
+const gridEl=$('grid'); window.always=(t)=>{gridEl.style.transform=`translate(${(t*6)%80}px,${(t*3)%80}px)`};
+
+/* B1: a judge picks the better answer */
+scene(B.hook,B.bars,(R)=>{
+  const d=B.bars-B.hook;
+  const id=el('div','abs badge','ADAPTER #806 · CONTRACT_OBLIGATION_AUDIT · NEW FOUNDATION ec915083',R);
+  const A=el('div','abs ans','<b style="color:var(--paper)">Answer A</b><br>13 days × 1% = 13% → capped at 5% → CAD 7,500',R);
+  const Bq=el('div','abs ans','<b style="color:var(--paper)">Answer B</b><br>13 days × 1% = 13% of CAD 150,000 → CAD 19,500',R);
+  const h=el('div','abs h',null,R); h.style.fontSize='110px'; const hw=splitWords(h,'A judge for contract audits.');
+  return (t)=>{const fo=k(t,d-.35,d,1,0);
+    T(id,{y:-430,o:k(t,.2,.5,0,1)*fo});
+    T(A,{x:-290,y:keys(t,[[0,400],[.5,40,E.outExpo]]),ry:8,o:k(t,0,.2,0,1)*fo,s:keys(t,[[3.4,1],[3.7,1.08,E.outBack]])});
+    T(Bq,{x:290,y:keys(t,[[.2,400],[.7,40,E.outExpo]]),ry:-8,o:k(t,.2,.4,0,1)*k(t,3.4,3.8,1,.35)*fo});
+    A.style.borderColor=t>3.4?'var(--paper)':'var(--line)';
+    T(h,{y:-250,o:k(t,2.5,2.6,0,1)*fo}); wordsIn(hw,t,2.5,.08);
+  };
+});
+
+/* B2: two-bar comparisons on 50 held-out pairs */
+scene(B.bars,B.node,(R)=>{
+  const d=B.node-B.bars;
+  const ttl=el('div','abs badge','50 HELD-OUT PAIRS · BASE MODEL vs ADAPTER v4',R);
+  const groups=[['no reference',54,78],['with reference',58,92]].map(([l,b,v],gi)=>{
+    const lab=el('div','abs s',l,R); const bb=el('div','abs bar',null,R), vb=el('div','abs bar',null,R); vb.style.background='var(--acc)';
+    const bn=el('div','abs h',null,R), vn=el('div','abs h acc',null,R); bn.style.fontSize=vn.style.fontSize='64px';
+    const bl=el('div','abs badge','BASE',R), vl=el('div','abs badge acc','V4',R); return {gi,lab,bb,vb,bn,vn,bl,vl,b,v};});
+  return (t)=>{const fo=k(t,d-.35,d,1,0); T(ttl,{y:-420,o:k(t,0,.3,0,1)*fo});
+    groups.forEach(g=>{const y0=-200+g.gi*330, t0=[2.8,6.7][g.gi];
+      T(g.lab,{x:-650,y:y0-70,o:k(t,t0,t0+.2,0,1)*fo}); g.lab.style.textAlign='left';
+      const wb=1100*g.b/100*k(t,t0+.2,t0+1.0,0,1,E.outExpo), wv=1100*g.v/100*k(t,t0+.9,t0+1.7,0,1,E.outExpo);
+      g.bb.style.width=wb+'px'; g.vb.style.width=wv+'px';
+      T(g.bb,{x:-560+wb/2,y:y0,o:(t>t0+.2?1:0)*fo}); T(g.vb,{x:-560+wv/2,y:y0+80,o:(t>t0+.9?1:0)*fo});
+      T(g.bl,{x:-660,y:y0,o:k(t,t0+.2,t0+.4,0,1)*fo}); T(g.vl,{x:-660,y:y0+80,o:k(t,t0+.9,t0+1.1,0,1)*fo});
+      g.bn.textContent=count(t,t0+.2,t0+1,0,g.b)+'%'; g.vn.textContent=count(t,t0+.9,t0+1.7,0,g.v)+'%';
+      T(g.bn,{x:-560+wb+90,y:y0,o:k(t,t0+.2,t0+.3,0,1)*fo}); T(g.vn,{x:-560+wv+90,y:y0+80,o:k(t,t0+.9,t0+1,0,1)*fo});});
+  };
+});
+
+/* B3: the node's own test: 28/29 vs a perfect 29/29 -> rejected */
+scene(B.node,B.lesson,(R)=>{
+  const d=B.lesson-B.node;
+  const ttl=el('div','abs badge','TELEGRAPH NODE TEST · EPOCH 126 · SAME 29 PAIRS',R);
+  const rowA=[...Array(29)].map(()=>el('div','abs dot',null,R)), rowB=[...Array(29)].map(()=>el('div','abs dot',null,R));
+  const la=el('div','abs badge acc','V4  28/29',R), lb=el('div','abs badge','BASE  29/29',R);
+  const pct=el('div','abs h',null,R); pct.style.fontSize='200px';
+  const need=el('div','abs s',null,R); need.innerHTML='a new adapter must win by <span class="acc">2 pairs</span>';
+  const st=el('div','abs stamp','REJECTED',R);
+  return (t)=>{const fo=k(t,d-.35,d,1,0); T(ttl,{y:-430,o:k(t,0,.3,0,1)*fo});
+    rowA.forEach((e,i)=>{const t0=.3+i*.05; T(e,{x:-560+i*40,y:-260,s:keys(t,[[t0,0],[t0+.2,1,E.outBack]]),o:(t>t0?1:0)*fo}); e.style.background=i===28?'transparent':'var(--acc)'; e.style.border=i===28?'3px solid var(--acc)':'none';});
+    rowB.forEach((e,i)=>{const t0=.5+i*.05; T(e,{x:-560+i*40,y:-170,s:keys(t,[[t0,0],[t0+.2,1,E.outBack]]),o:(t>t0?1:0)*fo});});
+    T(la,{x:-760,y:-260,o:k(t,1.8,2.1,0,1)*fo}); T(lb,{x:-770,y:-170,o:k(t,2.0,2.3,0,1)*fo});
+    pct.innerHTML=count(t,3.4,4.6,0,96.6,v=>v.toFixed(1))+'<span style="font-size:.4em">%</span>'; T(pct,{y:-40,o:k(t,3.4,3.5,0,1)*fo});
+    T(need,{y:360,o:k(t,10.4,10.7,0,1)*fo});
+    const s0=5.7; T(st,{y:215,r:-8,s:keys(t,[[s0,2.4],[s0+.15,.94,E.inExpo],[s0+.35,1,E.outBack]]),o:k(t,s0,s0+.05,0,1)*fo});
+  };
+});
+
+/* B4: the lesson -> hand-off to the eval material */
+scene(B.lesson,B.fin+5,(R)=>{
+  const h=el('div','abs h',null,R); h.style.fontSize='120px'; const hw=splitWords(h,'What was missing:');
+  const h2=el('div','abs h acc',null,R); h2.style.fontSize='150px'; const hw2=splitWords(h2,'harder questions.');
+  const s=el('div','abs s','→ so we built 40 of them (see the eval-material video)',R);
+  const id=el('div','abs badge','ADAPTER #806 · TRACK 03 · github.com/defisensei-maxxing/telegraph-coa-evaluator',R);
+  return (t)=>{T(h,{y:-120,o:k(t,0,.1,0,1)}); wordsIn(hw,t,0,.08); T(h2,{y:40,o:k(t,1.6,1.7,0,1)}); wordsIn(hw2,t,1.6,.1);
+    T(s,{y:200,o:k(t,2.4,2.7,0,1)}); T(id,{y:420,o:k(t,2.8,3.1,0,1)});};
+});
+render(0);
+</script></body></html>

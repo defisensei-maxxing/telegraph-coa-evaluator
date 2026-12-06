@@ -1,0 +1,243 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+:root{--ink:#07080b;--ink2:#0f1116;--card:#14171d;--line:#262b34;--paper:#f2efe8;--dim:#8a909b;--acc:#ff5b1f;--ok:#e9f5ec}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--ink)}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;font-family:'Inter Display','Inter',sans-serif;color:var(--paper)}
+.scene{position:absolute;inset:0}
+.abs{position:absolute;left:50%;top:50%;will-change:transform}
+.mono{font-family:'Liberation Mono','DejaVu Sans Mono',monospace}
+#bg{position:absolute;inset:-200px;background:
+ radial-gradient(1200px 700px at 50% 45%, #12151c 0%, var(--ink) 70%);}
+#grid{position:absolute;inset:-120px;opacity:.22;background-image:linear-gradient(#ffffff0d 1px,transparent 1px),linear-gradient(90deg,#ffffff0d 1px,transparent 1px);background-size:80px 80px}
+#grain{position:absolute;inset:0;opacity:.06;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>")}
+.h{font-weight:800;letter-spacing:-.035em;line-height:.95;white-space:nowrap;text-align:center}
+.s{font-weight:500;color:var(--dim);font-size:34px;white-space:nowrap;text-align:center;letter-spacing:-.01em}
+.acc{color:var(--acc)}
+.chip{width:560px;height:168px;border-radius:30px;background:linear-gradient(180deg,#1c2028,#101217);border:1px solid #2e333d;box-shadow:0 40px 90px #000a,inset 0 1px 0 #ffffff14;padding:26px 34px 0 52px;overflow:hidden}
+.chip:before{content:'';position:absolute;left:0;top:0;bottom:0;width:12px;background:var(--acc)}
+.chip .lab{font:600 22px 'Liberation Mono',monospace;letter-spacing:.18em;color:var(--dim)}
+.chip .amt{white-space:nowrap;font-weight:800;font-size:78px;letter-spacing:-.03em;margin-top:2px}
+.gate{width:26px;height:420px;border-radius:13px;background:var(--acc);box-shadow:0 0 60px #ff5b1f88}
+.eye{width:150px;height:150px;border-radius:50%;border:5px solid var(--paper);background:#0b0d11}
+.eye .pupil{position:absolute;left:50%;top:50%;width:46px;height:46px;border-radius:50%;background:var(--paper);transform:translate(-50%,-50%)}
+.eyelab{font-weight:700;font-size:26px;white-space:nowrap;text-align:center}
+.eyelab small{display:block;font:500 20px 'Liberation Mono',monospace;color:var(--dim);margin-top:6px}
+.coin{width:58px;height:58px;border-radius:50%;background:var(--paper);color:var(--ink);font:800 17px 'Inter',sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px #0008}
+.ui{border-radius:22px;box-shadow:0 50px 120px #000c,0 0 0 1px #ffffff10}
+.tape{width:760px;background:var(--paper);color:#16181d;border-radius:6px 6px 0 0;padding:26px 34px;font:600 21px/1.75 'Liberation Mono',monospace;overflow:hidden;box-shadow:0 40px 90px #000b}
+.tape b{font-family:'Inter';font-weight:800}
+.stamp{font-weight:900;font-size:120px;letter-spacing:-.02em;color:var(--acc);border:10px solid var(--acc);border-radius:22px;padding:6px 34px;white-space:nowrap}
+#cap{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);font:500 30px 'Inter',sans-serif;color:#d9d6cf;white-space:nowrap;text-shadow:0 2px 12px #000;letter-spacing:-.005em}
+.badge{font:600 22px 'Liberation Mono',monospace;color:var(--dim);letter-spacing:.14em;white-space:nowrap}
+</style></head><body>
+<div id="stage"><div id="bg"></div><div id="grid"></div></div>
+<script src="../lib/motion.js"></script>
+<script>
+// Beat starts (seconds). Retimed to Gabriel's VO once the audio is in.
+const B = window.B || {hook:0, prob:3.0, meet:10.5, ontime:22.0, late:26.0, pay:30.9, proof:46.2, use:55.2, end:59.4, fin:64.5};
+const U = 'ui/';
+window.VO_AT = 0.5;
+window.CAPS = [[0, 2.02, "Before money moves\u2026 check it."], [2.48, 5.26, "Paying a supplier on one AI's word is risky."], [5.64, 9.54, "One wrong answer, and $400,000 leaves escrow too early."], [9.98, 13.55, "Meet Release Check. Paste the contract, and what actually happened."], [13.97, 17.0, "It buys two independent audits on the Telegraph network,"], [17.0, 21.04, "pays for each from its own escrow, and releases only when both agree."], [21.5, 25.14, "On time, and paid? Both auditors say compliant. Release."], [25.47, 30.11, "A beta release, 154 days late? Both say non-compliant. Hold."], [30.65, 33.25, "And here's the moment that matters. Sunday morning."], [33.64, 36.79, "500 laptops ordered. 420 delivered."], [37.13, 40.12, "The top-ranked miner flagged it. Our own miner got it wrong."], [40.5, 43.06, "They disagreed\u2026 so Release Check held the payment."], [43.33, 45.23, "The $400,000 stayed in escrow."], [45.7, 48.85, "Every audit is a real, paid request, with a receipt."], [49.14, 54.39, "16 checks on Sunday. 32 receipts. 2\u00a2 a check, in about 15 seconds."], [54.71, 58.6, "Escrow release. Trade assurance. Procurement. SLA penalties."], [58.89, 61.1, "Release Check. Check before you pay."]];
+const gridEl = $('grid');
+window.always = (t) => { gridEl.style.transform = `translate(${(t*6)%80}px,${(t*3)%80}px)`; };
+
+/* ---------- B1 HOOK: the chip races for the exit, the gate slams ---------- */
+scene(B.hook, B.prob, (R) => {
+  const chip = el('div','abs chip','<div class="lab">ESCROW</div><div class="amt">USD 400,000</div>',R);
+  const gate = el('div','abs gate',null,R);
+  const t1 = el('div','abs h',null,R); t1.style.fontSize='64px'; const w1 = splitWords(t1,'Before money moves…');
+  const t2 = el('div','abs h acc',null,R); t2.style.fontSize='150px'; const w2 = splitWords(t2,'check it.');
+  return (t) => {
+    // anticipation (pull back) -> fast action -> overshoot -> settle
+    const x = keys(t,[[0,-1300],[.55,-420,E.outExpo],[.8,-470,E.io3],[1.15,140,E.inExpo],[1.32,95,E.outBack],[1.6,110,E.out3]]);
+    T(chip,{x, y:90, r:keys(t,[[.8,-2],[1.15,0],[1.3,3,E.out3],[1.6,0]]), o:k(t,0,.2,0,1)});
+    const gy = keys(t,[[0,-900],[1.02,-900],[1.18,90,E.inExpo],[1.28,60,E.out3],[1.4,90,E.outBack]]);
+    T(gate,{x:420,y:gy, sy:keys(t,[[1.17,1],[1.2,.88],[1.36,1,E.outBack]])});
+    T(t1,{y:-230, o:k(t,1.5,1.7,0,1)}); wordsIn(w1,t,1.45,.08);
+    T(t2,{y:-110, s:keys(t,[[1.9,1.25],[2.25,1,E.outBack]]), o:k(t,1.9,2.0,0,1)}); wordsIn(w2,t,1.9,.1,.4,60);
+    if (t > B.prob-B.hook-.35) { const o=k(t,B.prob-B.hook-.35,B.prob-B.hook,1,0,E.in3); chip.style.opacity*=o; gate.style.opacity*=o; t1.style.opacity*=o; t2.style.opacity*=o; }
+  };
+});
+
+/* ---------- B2 PROBLEM: one AI's word, the money leaves too early ---------- */
+scene(B.prob, B.meet, (R) => {
+  const d = B.meet-B.prob;
+  const eye = el('div','abs eye','<div class="pupil"></div>',R); const pupil = eye.firstChild;
+  const lab = el('div','abs eyelab','one AI<small>says “compliant”</small>',R);
+  const chip = el('div','abs chip','<div class="lab">ESCROW</div><div class="amt">USD 400,000</div>',R);
+  const h = el('div','abs h',null,R); h.style.fontSize='92px'; const ws = splitWords(h,'One wrong answer…');
+  const h2 = el('div','abs h acc',null,R); h2.style.fontSize='92px'; const ws2 = splitWords(h2,'…released too early.');
+  return (t) => {
+    T(eye,{x:-80,y:40,s:keys(t,[[0,.2],[.5,1,E.outBack]]),o:k(t,0,.2,0,1),sy:(t>2.1&&t<2.35)?.08:1});
+    pupil.style.transform=`translate(calc(-50% + ${keys(t,[[0,0],[1.2,-30],[2.4,30,E.io3]])}px),-50%)`;
+    T(lab,{x:-80,y:180,o:k(t,.5,.8,0,1)});
+    // chip drifts past the single eye, then is flung out of frame
+    const cx = keys(t,[[0,-1400],[1.2,-560,E.outExpo],[2.5,-480,E.lin],[3.2,1500,E.inExpo]]);
+    T(chip,{x:cx,y:40,s:.62,r:k(t,2.5,3.2,0,10,E.in3),blur:k(t,2.6,3.2,0,10,E.in3)});
+    T(h,{y:-300,o:k(t,.9,1.1,0,1)*k(t,d-.4,d,1,0)}); wordsIn(ws,t,.9);
+    T(h2,{y:330,o:k(t,3.3,3.5,0,1)*k(t,d-.4,d,1,0)}); wordsIn(ws2,t,3.3,.08);
+    eye.style.opacity*=k(t,d-.4,d,1,0); lab.style.opacity*=k(t,d-.4,d,1,0);
+  };
+});
+
+/* ---------- B3 MEET: product, the input inline -> tilted, then the two-auditor flow ---------- */
+scene(B.meet, B.ontime, (R) => {
+  const d = B.ontime-B.meet;
+  const name = el('div','abs h',null,R); name.style.fontSize='170px'; name.innerHTML='Release <span class="acc">Check</span>';
+  const sub = el('div','abs s','paste the contract + what actually happened',R);
+  const input = img(U+'input_late.png','ui',R); input.style.width='1500px';
+  const tag = el('div','abs badge','REAL APP · 34-39-1-153.sslip.io/app',R);
+  // flow
+  const chip = el('div','abs chip','<div class="lab">ESCROW</div><div class="amt">USD 400,000</div>',R);
+  const e1 = el('div','abs eye','<div class="pupil"></div>',R), e2 = el('div','abs eye','<div class="pupil"></div>',R);
+  const l1 = el('div','abs eyelab','ChainSight<small>#6204 · routed</small>',R), l2 = el('div','abs eyelab','Sensei<small>#6351 · second opinion</small>',R);
+  const c1 = el('div','abs coin','0.01',R), c2 = el('div','abs coin','0.01',R);
+  const gate = el('div','abs gate',null,R);
+  const rule = el('div','abs h',null,R); rule.style.fontSize='64px'; const rw = splitWords(rule,'Released only when both agree.');
+  const net = el('div','abs badge','PAID ON THE TELEGRAPH NETWORK · FROM ITS OWN ESCROW',R);
+  return (t) => {
+    const out1 = k(t,1.2,1.6,1,0,E.in3);
+    T(name,{y:keys(t,[[0,40],[.6,-40,E.outExpo]]),s:keys(t,[[0,.86],[.7,1,E.outExpo]]),o:k(t,0,.25,0,1)*out1});
+    T(sub,{y:90,o:k(t,.7,1,0,1)*out1});
+    // input enters small inline under the sentence, grows to near full screen at an angle
+    const ip = k(t,1.3,2.8,0,1,E.ioExpo);
+    T(input,{y:keys(t,[[1.3,250],[2.8,10,E.ioExpo],[3.9,-10,E.lin],[4.4,-700,E.inExpo]]), s:.32+ip*.78, ry:-14*ip+k(t,2.8,3.9,0,5,E.lin), rx:6*ip, o:k(t,1.3,1.5,0,1)*k(t,4.0,4.4,1,0)});
+    T(tag,{y:-420,o:k(t,2.6,2.9,0,1)*k(t,3.9,4.2,1,0)});
+    // flow diagram from 7.6s
+    const f = t-4.3, fo = k(t,d-.4,d,1,0);
+    T(chip,{x:-560,y:-30,s:.72,o:k(f,0,.3,0,1)*fo});
+    T(e1,{x:60,y:-170,s:keys(f,[[.2,.2],[.6,1.05,E.outBack]]),o:k(f,.2,.4,0,1)*fo,sy:(f>3.0&&f<3.2)?.1:1});
+    T(e2,{x:60,y:110,s:keys(f,[[.4,.2],[.8,1.05,E.outBack]]),o:k(f,.4,.6,0,1)*fo,sy:(f>3.3&&f<3.5)?.1:1});
+    T(l1,{x:290,y:-170,o:k(f,.6,.9,0,1)*fo}); T(l2,{x:330,y:110,o:k(f,.8,1.1,0,1)*fo});
+    // each audit is paid from the chip: coins arc from chip to each eye
+    const arc=(c,t0,ty)=>{const p=k(f,t0,t0+.8,0,1,E.io3); T(c,{x:-560+620*p,y:-40+(ty+40)*p-Math.sin(p*Math.PI)*160,s:.9,o:(p>0&&p<1)?1:0});};
+    arc(c1,1.2,-170); arc(c2,1.5,110);
+    T(gate,{x:640,y:-30,sy:.85,o:k(f,1.9,2.2,0,1)*fo});
+    T(rule,{y:330,o:k(f,4.5,4.7,0,1)*fo}); wordsIn(rw,f,4.5,.07);
+    T(net,{y:-400,o:k(f,1.0,1.3,0,1)*fo});
+  };
+});
+
+/* ---------- B4 ON TIME -> RELEASE (gate lifts, chip passes) ---------- */
+function verdictScene(start,end,opts){
+ scene(start,end,(R)=>{
+  const d=end-start;
+  const input = img(U+opts.input,'ui',R); input.style.width='1500px';
+  const a1 = img(U+opts.a1,'ui',R), a2 = img(U+opts.a2,'ui',R); a1.style.width=a2.style.width='820px';
+  const dec = img(U+opts.dec,'',R); dec.style.width='1300px';
+  const big = el('div','abs h',null,R); big.style.fontSize='190px'; big.innerHTML=opts.big;
+  const gate = el('div','abs gate',null,R);
+  const chip = el('div','abs chip','<div class="lab">ESCROW</div><div class="amt">'+opts.amt+'</div>',R);
+  return (t0)=>{
+    const fo=k(t0,d-.35,d,1,0); const t=t0*(opts.ks||1);
+    T(input,{y:keys(t,[[0,700],[.6,-120,E.outExpo],[1.6,-150,E.lin],[2.1,-900,E.inExpo]]),s:.78,rx:8,ry:keys(t,[[0,10],[1.6,-4]]),o:k(t,0,.15,0,1)});
+    // two audit cards fan in on tilted planes, verdict lands
+    T(a1,{x:keys(t,[[1.7,-1500],[2.3,-400,E.outExpo]]),y:60,ry:18,rx:4,s:.92,o:k(t,1.7,1.9,0,1)*k(t,3.6,3.9,1,0)});
+    T(a2,{x:keys(t,[[1.85,1500],[2.45,400,E.outExpo]]),y:60,ry:-18,rx:4,s:.92,o:k(t,1.85,2.05,0,1)*k(t,3.6,3.9,1,0)});
+    T(dec,{y:-330,s:keys(t,[[2.5,1.2],[2.8,1,E.outBack]]),o:k(t,2.5,2.6,0,1)*k(t,3.6,3.9,1,0)});
+    // payoff: physical gate
+    const g0=3.8;
+    T(big,{y:-260,o:k(t,g0+.5,g0+.6,0,1)*fo,s:keys(t,[[g0+.5,1.3],[g0+.8,1,E.outBack]])});
+    if(opts.release){
+      T(gate,{x:300,y:keys(t,[[g0,120],[g0+.45,-900,E.inExpo]]),o:k(t,g0,g0+.1,0,1)});
+      T(chip,{x:keys(t,[[g0,-700],[g0+.3,-760,E.io3],[g0+1.0,1500,E.inExpo]]),y:120,s:.8,o:k(t,g0,g0+.1,0,1),blur:k(t,g0+.6,g0+1,0,8,E.in3)});
+    } else {
+      T(chip,{x:keys(t,[[g0,-1300],[g0+.4,60,E.inExpo],[g0+.55,-20,E.outBack],[g0+.8,0]]),y:120,s:.8,o:k(t,g0,g0+.1,0,1)*fo,r:keys(t,[[g0+.4,0],[g0+.5,-4],[g0+.8,0]])});
+      T(gate,{x:330,y:keys(t,[[g0,-900],[g0+.38,120,E.inExpo],[g0+.5,95,E.out3],[g0+.62,120,E.outBack]]),o:k(t,g0,g0+.1,0,1)*fo});
+    }
+  };
+ });
+}
+verdictScene(B.ontime,B.late,{input:'input_ontime.png',a1:'audit_release_6204.png',a2:'audit_release_6351.png',dec:'decision_release.png',big:'Release.',amt:'USD 8,000',release:true,ks:1.375});
+verdictScene(B.late,B.pay,{input:'input_late.png',a1:'audit_hold_6204.png',a2:'audit_hold_6351.png',dec:'decision_hold.png',big:'<span class="acc">154</span> days late.',amt:'MILESTONE',release:false,ks:1.07});
+
+/* ---------- B6 PAYOFF: the real catch, Sunday 09:18 UTC ---------- */
+scene(B.pay, B.proof, (R)=>{
+  const d=B.proof-B.pay;
+  const when = el('div','abs badge','SUN 6 DEC · 09:18:41 UTC · LIVE RUN',R);
+  const n1 = el('div','abs h',null,R); n1.style.fontSize='230px';
+  const n1l = el('div','abs s','laptops ordered',R);
+  const n2 = el('div','abs h acc',null,R); n2.style.fontSize='230px';
+  const n2l = el('div','abs s','delivered',R);
+  const a1 = img(U+'audit_disagree_6204.png','ui',R), a2 = img(U+'audit_disagree_6351.png','ui',R); a1.style.width=a2.style.width='840px';
+  const own = el('div','abs h',null,R); own.style.fontSize='54px'; own.innerHTML='our own miner got it <span class="acc">wrong</span>';
+  const vs = el('div','abs h',null,R); vs.style.fontSize='120px'; vs.innerHTML='≠';
+  const res = img(U+'result_disagree.png','ui',R); res.style.width='1500px';
+  const chip = el('div','abs chip','<div class="lab">ESCROW</div><div class="amt">USD 400,000</div>',R);
+  const gate = el('div','abs gate',null,R);
+  const stay = el('div','abs h',null,R); stay.style.fontSize='84px'; const sw=splitWords(stay,'stayed in escrow.');
+  return (t)=>{
+    // breath beat (near empty) then the timestamp
+    T(when,{y:-420,o:k(t,1.9,2.2,0,1)*k(t,d-.4,d,1,0)});
+    const nOut=k(t,5.9,6.3,1,0,E.in3);
+    n1.textContent=count(t,2.9,4.0,0,500); n2.textContent=count(t,4.7,5.6,0,420);
+    T(n1,{x:-430,y:-40,o:k(t,2.9,3.05,0,1)*nOut}); T(n1l,{x:-430,y:110,o:k(t,3.2,3.5,0,1)*nOut});
+    T(n2,{x:430,y:-40,o:k(t,4.7,4.85,0,1)*nOut}); T(n2l,{x:430,y:110,o:k(t,4.9,5.2,0,1)*nOut});
+    // the two verdicts collide
+    const c0=6.2, cOut=k(t,10.1,10.5,1,0,E.in3);
+    T(a1,{x:keys(t,[[c0,-1500],[c0+.6,-420,E.outExpo]]),y:40,ry:14,s:.95,o:k(t,c0,c0+.2,0,1)*cOut});
+    T(a2,{x:keys(t,[[c0+1.6,1500],[c0+2.2,420,E.outExpo]]),y:40,ry:-14,s:.95,o:k(t,c0+1.6,c0+1.8,0,1)*cOut,r:keys(t,[[c0+3.2,0],[c0+3.35,2.5,E.out3],[c0+3.6,0,E.outBack]])});
+    T(own,{x:420,y:-300,o:k(t,c0+2.6,c0+2.8,0,1)*cOut});
+    T(vs,{y:40,s:keys(t,[[c0+3.9,2],[c0+4.2,1,E.outBack]]),o:k(t,c0+3.9,c0+4,0,1)*cOut});
+    // the result card, then the physical hold
+    const r0=10.4;
+    T(res,{y:keys(t,[[r0,800],[r0+.6,-60,E.outExpo],[r0+1.6,-80,E.lin],[r0+2.1,-900,E.inExpo]]),s:.82,rx:6,ry:-6,o:k(t,r0,r0+.15,0,1)});
+    const g0=r0+2.0;
+    T(chip,{x:keys(t,[[g0,-1300],[g0+.45,40,E.inExpo],[g0+.6,-40,E.outBack],[g0+.9,0]]),y:60,s:.9,o:k(t,g0,g0+.1,0,1)*k(t,d-.4,d,1,0)});
+    T(gate,{x:380,y:keys(t,[[g0,-900],[g0+.42,60,E.inExpo],[g0+.55,30,E.out3],[g0+.7,60,E.outBack]]),o:k(t,g0,g0+.1,0,1)*k(t,d-.4,d,1,0)});
+    T(stay,{y:-230,o:k(t,g0+.9,g0+1.0,0,1)*k(t,d-.4,d,1,0)}); wordsIn(sw,t,g0+.9,.09);
+  };
+});
+
+/* ---------- B7 PROOF: receipts print like a till roll + counters ---------- */
+scene(B.proof, B.use, (R)=>{
+  const d=B.use-B.proof;
+  const hashes=['0x930804da4e76d707753e8ec9f051da83','0x20938fb188b284cb2d41978b7268b56e','0x4aad7e5964745955409d08446e5d9532','0x054620d326ba1f2bc742cbc5b08a3bbf','0x6a24b3970d928c69d2613e4bcce32fe0','0xfe1c2e3d452f9a18d154d30589e7d8c8','0x0c67c538c000bd53fd2536367adfb2ac','0xc1866adf6206cf8d6ccb4cf39ff2e418','0xaddca0ad42b3a0a5ab42b1e076d3add8','0xf3668a9649b18a4c3e7fefbcce768d9f'];
+  const tape = el('div','abs tape','<b>TELEGRAPH RECEIPTS · EPOCH 130</b><br>'+hashes.map(h=>h+'…  0.01 USDC').join('<br>')+'<br>…',R);
+  const stats=[['16','paid checks on Sunday'],['32','Telegraph receipts'],['$0.02','per check'],['~15 s','per decision']];
+  const S=stats.map(([n,l])=>{const a=el('div','abs h',n,R);a.style.fontSize='120px';const b=el('div','abs s',l,R);return [a,b];});
+  return (t)=>{
+    const fo=k(t,d-.4,d,1,0);
+    // tape prints upward from a slot
+    const ph=k(t,.2,4.5,0,1,E.lin);
+    tape.style.clipPath=`inset(${(1-ph)*100}% 0 0 0)`;
+    T(tape,{x:-420,y:keys(t,[[0,560],[4.5,40,E.out3]]),r:-2,o:fo});
+    S.forEach(([a,b],i)=>{const t0=[2.7,4.4,5.7,7.1][i];T(a,{x:470,y:-330+i*200,o:k(t,t0,t0+.15,0,1)*fo,s:keys(t,[[t0,1.3],[t0+.3,1,E.outBack]])});T(b,{x:470,y:-255+i*200,o:k(t,t0+.2,t0+.4,0,1)*fo});
+      if(i===0)a.textContent=count(t,t0,t0+.8,0,16); if(i===1)a.textContent=count(t,t0,t0+.8,0,32);});
+  };
+});
+
+/* ---------- B8 USE CASES: fixed line, one swapping word ---------- */
+scene(B.use, B.end, (R)=>{
+  const d=B.end-B.use;
+  const fix = el('div','abs h',null,R); fix.style.fontSize='96px'; fix.textContent='Built for';
+  const words=['escrow release','trade assurance','procurement','SLA penalties'];
+  const W=words.map(w=>{const e=el('div','abs h acc',w,R);e.style.fontSize='96px';return e;});
+  return (t)=>{
+    const fo=k(t,d-.35,d,1,0);
+    T(fix,{x:-360,y:0,o:k(t,0,.2,0,1)*fo});
+    const step=(d-.6)/words.length;
+    W.forEach((e,i)=>{const t0=.2+i*step, last=i===words.length-1;
+      const y=keys(t,[[t0,90],[t0+.35,0,E.outExpo]].concat(last?[]:[[t0+step-.15,0,E.lin],[t0+step,-90,E.inExpo]]));
+      let o=clamp((t-t0)/.2); if(!last) o*=clamp((t0+step-t)/.15); if(t<t0) o=0;
+      T(e,{x:-165+e.offsetWidth/2,y,o:o*fo});});
+  };
+});
+
+/* ---------- B9 END CARD: the gate becomes the logo mark ---------- */
+scene(B.end, B.fin+5, (R)=>{
+  const gate = el('div','abs gate',null,R);
+  const name = el('div','abs h',null,R); name.style.fontSize='150px'; name.innerHTML='Release <span class="acc">Check</span>';
+  const tag = el('div','abs s',null,R); tag.style.fontSize='44px'; tag.style.color='var(--paper)'; const tw=splitWords(tag,'Check before you pay.');
+  const url = el('div','abs badge','34-39-1-153.sslip.io/app  ·  github.com/defisensei-maxxing/telegraph-coa-evaluator',R);
+  const by = el('div','abs badge','BUILT ON TELEGRAPH · SEASON II · TRACK 01',R);
+  return (t)=>{
+    T(gate,{x:keys(t,[[0,0],[.6,-640,E.ioExpo]]),y:keys(t,[[0,-900],[.35,0,E.inExpo],[.5,-20,E.out3],[.65,0,E.outBack]]),sy:keys(t,[[.35,1],[.6,.5,E.ioExpo]])});
+    T(name,{x:60,y:-40,o:k(t,.55,.75,0,1),blur:k(t,.55,.8,10,0)});
+    T(tag,{y:90,o:k(t,.5,.7,0,1)}); wordsIn(tw,t,.5,.08);
+    T(url,{y:330,o:k(t,1.8,2.1,0,1)}); T(by,{y:-400,o:k(t,2.0,2.3,0,1)});
+  };
+});
+render(0);
+</script></body></html>

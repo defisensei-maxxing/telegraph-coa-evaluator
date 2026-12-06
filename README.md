@@ -1,149 +1,112 @@
-# Telegraph Evaluator Adapter: CONTRACT_OBLIGATION_AUDIT
+# Contract obligation audits on Telegraph: four products
 
-**Event:** Telegraph Hackathon Season II · **Track:** Evaluators · **Network:** Telegraph testnet (Ethereum Sepolia). This is not a mainnet or production claim.
+**Telegraph Hackathon Season II** · Mission **04 Legal** · Intent family `CONTRACT_OBLIGATION_AUDIT` · Telegraph testnet (Ethereum Sepolia). Nothing here is a mainnet or production claim.
 
-A LoRA adapter (current version: **v3**) for the `CONTRACT_OBLIGATION_AUDIT` judgment Intent. It scores contract-clause audits so that an answer that matches the clause scores higher than a fluent answer containing one decisive error: wrong party, dropped condition, wrong clock start, miscounted deadline, or an invented term.
+The products share one repository but are **separate entries**, each with its own demo, evidence and walkthrough video:
 
-## Artifacts
+| # | Product | Track | Status (6 Dec 2026) | Video |
+|---|---|---|---|---|
+| 1 | [**Release Check**](#1-release-check-track-01-apps): checks a contract before money moves | 01 Apps | **Live**, 16 paid runs and 32 Telegraph receipts on Sun 6 Dec | [`media/V1_Release_Check.mp4`](media/V1_Release_Check.mp4) |
+| 2 | [**Miner #6351**](#2-miner-6351-track-02-miners): specialist contract auditor | 02 Miners | **Approved** (4/5), active, routable, paid | [`media/V2_Miner_6351.mp4`](media/V2_Miner_6351.mp4) |
+| 3 | [**Eval material**](#3-eval-material-track-03-evaluators): 40 hard contract-audit pairs | 03 Evaluators | **40/40 accepted**, 0 rejected | [`media/V3_Eval_Material.mp4`](media/V3_Eval_Material.mp4) |
+| 4 | [**Adapter #806**](#4-adapter-806-track-03-evaluators): judge for contract audits | 03 Evaluators | Node test 28/29 (96.6%), rejected by the 2-pair margin | [`media/V4_Adapter_806.mp4`](media/V4_Adapter_806.mp4) |
 
-| | **v3 (current)** | v2 (first version, kept for the record) |
+How they work together: Release Check **buys** answers from Telegraph miners, including #6351. #6351 **sells** answers. The eval material and adapter #806 are the **scoring** side that decides which answers are good. Every figure below comes from the node, the app log or a script in this repo.
+
+---
+
+## 1. Release Check (Track 01 Apps)
+
+**Live app:** https://34-39-1-153.sslip.io/app · **Code:** [`app/`](app/) · **Video:** [`media/V1_Release_Check.mp4`](media/V1_Release_Check.mp4)
+
+**The problem.** Escrow and milestone payments are often released on one reviewer's word, increasingly an AI's. One wrong answer and the money leaves too early.
+
+**What it does.** Paste the contract terms and what actually happened. Release Check:
+1. buys a **routed** `CONTRACT_OBLIGATION_AUDIT_GENERAL` audit on Telegraph, where the node picks the best-ranked miner;
+2. buys a **second, independent** audit from a different miner (a direct ask, with #6351 preferred);
+3. pays for each from **its own escrow** (EIP-191 signed `X-PAYMENT`, receipt in `X-PAYMENT-RESPONSE`);
+4. answers **RELEASE** only when both audits say *Compliant*. Any breach, disagreement or missing audit means **HOLD**, with the reasons and both receipts shown.
+
+**Wrong intelligence caught before money moves (live run, Sun 6 Dec 2026, 09:18:41 UTC).** The contract required 500 laptops before USD 400,000 was paid, and 420 were delivered. ChainSight #6204 said **Non-compliant**. Our own miner #6351, before its fix, said **Compliant**, which was wrong. The audits disagreed, so the app returned **HOLD**: *"Held for human review before money moves."* Receipts: `0x930804da…f0b9` (6204) and `0x20938fb1…bb55` (6351), epoch 130.
+
+**Evidence**
+
+| | |
+|---|---|
+| Paid runs, Sun 6 Dec | **16** (32 Telegraph receipts, escrow rail, epoch 130) |
+| Price / speed | 0.02 test USDC per check (2 × 0.01), about 13–17 s |
+| Final 6-case re-run | **6/6** match the expected outcome (3 RELEASE / 3 HOLD), with both audits agreeing in every case ([cases](app/sample_checks.jsonl), [runner](deploy/app_runs.py)) |
+| Payer (app escrow) | `0xE1323Ae7196b181FFDeDff4092086c58879eC1c9` |
+| Run log (live) | https://34-39-1-153.sslip.io/app/api/runs |
+| Receipt proof | each receipt links to `/v1/blocks/{epoch}/deliveries/{receipt}` once the epoch closes |
+
+**Commercial use cases:** escrow release, trade assurance, procurement and verified deliveries, SLA penalties (late-delivery damages, uptime credits). The same flow fits marketplaces paying sellers, platforms releasing milestone payments, and procurement teams paying suppliers.
+
+**Limits.** Testnet only. The audits are evidence for a human reviewer, not legal advice. The contract text is capped at 2,000 characters by the Intent schema.
+
+**Run it yourself:** `deploy/app_setup.sh` (VM: venv, agent key, systemd, Caddy), `deploy/fund_app.sh` (escrow deposit, asks for confirmation).
+
+---
+
+## 2. Miner #6351 (Track 02 Miners)
+
+**Endpoint:** `https://34-39-1-153.sslip.io/miner/contract-audit` · **Code:** [`miner/`](miner/) · **Spec:** [`miner/miner.yaml`](miner/miner.yaml) · **Video:** [`media/V2_Miner_6351.mp4`](media/V2_Miner_6351.mp4)
+
+*Sensei Contract Obligation Auditor*, serving `CONTRACT_OBLIGATION_AUDIT_GENERAL` at a minimum price of 0.01 USDC.
+
+**What it does.** It reads every obligation in the contract and does the legal arithmetic deterministically:
+- late-delivery damages with caps and grace periods;
+- SLA uptime budgets and measured uptime;
+- minimum purchases per period;
+- notice periods, late-payment interest and overdue payments;
+- quantity shortfalls.
+
+Clause-only questions get a full clause audit (duties, rights, prohibitions, deadlines, conditions). Open questions with no contract text get a reasoned answer.
+
+**Validation, the honest path.** The first two attempts scored **2/5**: most of the node's real questions carry no contract text, and the engine returned an empty "Unclear". We read the logged questions, rebuilt the engine, and it was **approved on 5 Dec 2026 at 22:03:33 UTC, passing 4 of 5 graded questions** (3 needed). It is active and routable. Live record: https://devnode.telegraphprotocol.com/api/miners/6351/validation
+
+**Paid traffic.** It gave the second opinion in all **16** Release Check runs on 6 Dec (epoch 130 receipts). The first sample run exposed **4 wrong answers**: a quantity shortfall, an LD clause worded "of the contract price per day", a measured-uptime SLA, and a "no report has been submitted" status. All were fixed and redeployed, and the re-run scored **6/6**. Regression suite: **320/320** verdicts on generated scenarios ([`miner/test_engine.py`](miner/test_engine.py)).
+
+**Run it:** `deploy/miner_setup.sh <ref>` (systemd + Caddy), `deploy/register_miner.sh`, `deploy/update_miner.sh`.
+
+---
+
+## 3. Eval material (Track 03 Evaluators)
+
+**Data:** [`data/evalpool/coa_hard_v1.jsonl`](data/evalpool/coa_hard_v1.jsonl) · **Generator:** [`scripts/gen_evalpool.py`](scripts/gen_evalpool.py) · **Upload:** [`deploy/evalpool_submit.sh`](deploy/evalpool_submit.sh) · **Video:** [`media/V3_Eval_Material.mp4`](media/V3_Eval_Material.mp4)
+
+**Why.** The node's own adapter test (epoch 126) showed the base model scoring **29/29** on the current pool. The pool is too easy to tell good judges from bad ones.
+
+**What.** 40 new preference pairs for `CONTRACT_OBLIGATION_AUDIT`. Each rejected answer is fluent and well formatted but makes **exactly one** realistic legal-arithmetic mistake, across 10 families: minimum-purchase carry-forward, liquidated damages with grace and cap, business-day notice, SLA credit tiers, late-payment interest, order of precedence, cure period, auto-renewal window, confidentiality survival, force-majeure extension.
+
+**Quality.** Every figure is computed by the generator, and every row carries a `truth` reference answer. Maximum prompt-to-prompt similarity is 0.51, and trigram overlap with our training data is 0.15. Provenance is honestly marked `synthetic`.
+
+**Result.** Uploaded on 6 Dec 2026 at 09:12 UTC from `0xeC598CcD98291c77471291061b55c7ccc1f22Ab3`: **40 received, 40 accepted, 0 rejected**. The intent's pool now has **3 submitters** (minimum 3). Rows become *eligible* at the next epoch rollover. Status: https://devnode.telegraphprotocol.com/api/evalpool/status?intent_id=CONTRACT_OBLIGATION_AUDIT
+
+---
+
+## 4. Adapter #806 (Track 03 Evaluators)
+
+**Runnable:** `https://34-39-1-153.sslip.io/v4/runnable` · **File:** `https://34-39-1-153.sslip.io/files/v4/CONTRACT_OBLIGATION_AUDIT.safetensors` · **Video:** [`media/V4_Adapter_806.mp4`](media/V4_Adapter_806.mp4)
+
+A LoRA judgment adapter for the family `CONTRACT_OBLIGATION_AUDIT`, trained on Telegraph's new fine-tuned foundation `ec915083…b726` (717 training rows; [`scripts/build_v4.py`](scripts/build_v4.py)).
+
+- Keccak-256: `0x54ceadc6a36a135d741f72dded11e1225bbe67625392b86519b0e563c1f915ed`
+- Registered on 5 Dec 2026 as registrationId **806**, tx `0x50f369ca…4e1` (block 12278029). Guided script: [`deploy/register_v4.sh`](deploy/register_v4.sh).
+
+| 50 held-out pairs | Base model alone | **v4** |
 |---|---|---|
-| File | `v3/CONTRACT_OBLIGATION_AUDIT.safetensors` | `CONTRACT_OBLIGATION_AUDIT.safetensors` |
-| Keccak-256 | `0xca0ab5817e54ba5930becce6b63b30d8a844878eb2e3d0608f385ffe6fbbba74` | `0x366ed467b6c82e51701d9948719e33bb53f54f893f5a383318e7a224b37cc5a7` |
-| SHA-256 | `298e62ea3764f7c93d76b04029e3e1a6c65f54f54269b88bd1f7995910d6c8b9` | `c45f86d06a60117667966cfd918019ab9d484a869b659c874d6fc1fd3d46f8eb` |
-| Training data | `data/train_v3.jsonl` (292 pairs, length-balanced; the kit trains on 249 and holds out 43) | `data/train_v2.jsonl` (200 pairs) |
-| Dataset gate | **PASS** | FAIL (trained with `--skip-dataset-gate`) |
+| No reference | 54% | **78%** |
+| With reference | 58% | **92%** |
 
-Both: 3,162,936 bytes · ABI `lora-v2`, class `judgment` · foundation `minicheck-deberta-v3-large` (`675c4647…300c`) · LoRA rank 8, alpha 16, targets `attn.query`, `attn.value` · max 512 tokens.
+**Node test (epoch 126):** **28 of 29 pairs (96.6%)**. Rejected only because the foundation scored a perfect 29/29 on the same sample, and a replacement must win by 2 pairs: *"lost the competition … won 28 of 29 pairs, not at least 2 more than the foundation … at 29 of 29"*. Live record: https://devnode.telegraphprotocol.com/engine/validator/v1/wasm/806. That finding is why we built the harder eval material in section 3.
 
-## Registration (Telegraph testnet, Ethereum Sepolia)
+Earlier versions: v2 (#307) and v3 (#308, rejected at 60% on the old foundation). Details are in [`docs/ADAPTER_V2_V3.md`](docs/ADAPTER_V2_V3.md).
 
-| | **v3** | v2 |
-|---|---|---|
-| registrationId | **308** | 307 |
-| Transaction | [`0x0fed7f13…3694`](https://sepolia.etherscan.io/tx/0x0fed7f1317cb06e79a023b4ecbf8dc50818684d0729a5457de21d58b6a643694) (block 12231868, success) | [`0x45f5636f…c1222`](https://sepolia.etherscan.io/tx/0x45f5636fbb50b9e1e4b9d48b6a8158ea5973e4a90aed01fa211ba8c2de9c1222) (block 12231696, success) |
-| wasmUrl | raw URL of `v3/CONTRACT_OBLIGATION_AUDIT.safetensors` @ commit `a690b7a` | raw URL of `CONTRACT_OBLIGATION_AUDIT.safetensors` @ commit `3d0e250` |
-| Runnable URL | `https://34-39-1-153.sslip.io/v3/runnable` | `https://34-39-1-153.sslip.io/runnable` |
+---
 
-Author / fee address: `0xeC598CcD98291c77471291061b55c7ccc1f22Ab3`. Both runnables are served by `adapterexec` behind Caddy on one Google Cloud e2-standard-4 VM (europe-west2), registered 28 Nov 2026. Registration is not the same as being Active: the node still runs compatibility checks and the hidden competition against the incumbent.
+## Infrastructure and reproducibility
 
-## Reproduce the runnable endpoint
-
-- `deploy/create.sh`: Cloud Shell. Creates the static IP, firewall rule and VM.
-- `deploy/setup.sh`: runs at VM boot. Builds the kit, downloads and verifies the foundation, validates v2 with `adapterbuild lora --score`, then serves it.
-- `deploy/add_v3.sh`: validates v3 the same way and serves it at `/v3/runnable`.
-- `deploy/register.sh`, `deploy/register_v3.sh`: guided `registerWasm`. Checks hashes and the endpoint, does a dry run, then registers only after confirmation.
-
-## Quick verify (2 minutes, no setup)
-
-**Network:** Telegraph testnet on Ethereum Sepolia (chain ID 11155111). Nothing here runs on mainnet.
-
-1. Check the served file is the registered one:
-   ```bash
-   curl -sL https://raw.githubusercontent.com/defisensei-maxxing/telegraph-coa-evaluator/a690b7ad160e32f3fb6d69143eb1e848dcad405c/v3/CONTRACT_OBLIGATION_AUDIT.safetensors -o v3.safetensors
-   sha256sum v3.safetensors        # 298e62ea3764f7c93d76b04029e3e1a6c65f54f54269b88bd1f7995910d6c8b9
-   cast keccak < v3.safetensors    # 0xca0ab5817e54ba5930becce6b63b30d8a844878eb2e3d0608f385ffe6fbbba74
-   ```
-2. Call the live runnable endpoint (sample request):
-   ```bash
-   curl -s -X POST https://34-39-1-153.sslip.io/v3/runnable -H 'Content-Type: application/json' \
-     -d '{"batch":[{"tokens":[1,100,200,2]}],"foundation_hash":"p","adapter_hash":"p","tokenizer_hash":"p"}'
-   ```
-   Expected result (identical on every call):
-   ```json
-   {"adapter_hash":"ca0ab5817e54ba5930becce6b63b30d8a844878eb2e3d0608f385ffe6fbbba74","foundation_hash":"675c4647469e021e184631ad5bf2b68ca518fcdc192100eee439a420a757300c","results":[{"score":3214843303}],"tokenizer_hash":"8bfb874b90f3b3ea9481289bf351eef77462f0935f526ea107f53789708cc5d4"}
-   ```
-   The hash fields are returned only when the request includes them, as Telegraph's node does. The endpoint stays up for the judging period.
-3. Check the registration on Etherscan: [registrationId 308 transaction](https://sepolia.etherscan.io/tx/0x0fed7f1317cb06e79a023b4ecbf8dc50818684d0729a5457de21d58b6a643694).
-
-**Regenerate the data:** `python3 scripts/gen_v3.py /tmp/out` reproduces `data/train_v3.jsonl` byte for byte (Python 3, standard library only). `scripts/gen_v2.py` does the same for `train_v2` and `val_v2`.
-
-**Retrain:** in Google Colab (T4) with the official kit:
-```
-git clone https://github.com/telegraphprotocol/telegraph-wasm-baseline && cd telegraph-wasm-baseline
-pip install -q -r requirements.txt && bash scripts/download-foundation.sh
-python -m float_runtime.train_adapter --intent CONTRACT_OBLIGATION_AUDIT --data train_v3.jsonl --out runs/COA_v3
-python tools/minicheck/export_adapter.py --peft runs/COA_v3/adapter --intent CONTRACT_OBLIGATION_AUDIT --class judgment --manifest foundation/foundation.json --max-tokens 512 --out runs/COA_v3/CONTRACT_OBLIGATION_AUDIT.safetensors
-```
-A retrained file will not be byte-identical, because GPU training is not bit-deterministic. The published file is the one validated and registered above.
-
-## Costs
-
-- One Google Cloud e2-standard-4 VM (europe-west2) runs both runnables, at about £0.11 an hour.
-- Training took about 8 minutes on a Colab T4 (18:36 to 18:44 UTC in the v3 log), plus the base-model download.
-- On-chain: Sepolia gas plus a test-USDC registration bond. Etherscan shows 0.1 USDC per registration. The bond is refundable on deregistration.
-
-## Reused components and licences
-
-- [telegraph-wasm-baseline](https://github.com/telegraphprotocol/telegraph-wasm-baseline) (MIT): the training kit, exporter, `adapterbuild` and `adapterexec`, used unmodified.
-- [lytang/MiniCheck-DeBERTa-v3-Large](https://huggingface.co/lytang/MiniCheck-DeBERTa-v3-Large) @ `2f2d01a5`: the pinned base model, used through the kit. See its model card for licence terms.
-- Telegraph's released foundation `minicheck-deberta-v3-large` (hash `675c4647…`): used at validation and serving time.
-- Caddy for HTTPS, Foundry `cast` for registration, Google Cloud Compute Engine for hosting.
-- Everything else (clause families, pairs, generators, deploy and registration scripts) was written for this entry during Season II.
-
-## Rubric
-
-A strong audit:
-1. captures every obligation and right in the clause
-2. names the correct party
-3. gets the strength of each duty right (shall = obligation, may = right, efforts = qualified duty)
-4. gives exact timing: business vs calendar days, when the clock starts, greater-of vs lesser-of
-5. keeps every condition, threshold, exception and notice requirement
-6. invents nothing
-7. gets any arithmetic right
-
-A plausible but weak answer keeps the same format and makes exactly one of these errors.
-
-## Data (`data/`)
-
-- `train_v3.jsonl` (**current**): 292 pairs from 30 clause families, length-balanced. The rejected answer is longer in 47% of pairs. Generated by `scripts/gen_v3.py`.
-- `train_v2.jsonl`: 200 pairs from the same families, where the rejected answer is longer in 64% of pairs. That is the source of v2's gate failure. Generated by `scripts/gen_v2.py`.
-- `val_v2.jsonl`: 50 pairs from 10 clause families that appear in no training file (0 prompt overlap). This is the cross-family test. The rejected answer is longer in 68% of it.
-- `seed_v1.jsonl`: 20 hand-written pairs.
-
-Each line is `{"prompt", "chosen", "rejected"}`. Every rejected answer contains exactly one error that can be checked against the clause text: wrong party, dropped condition, dropped qualifier, wrong clock start, miscounted date, or an invented term. All dates, caps and deadlines are computed in code.
-
-## Results
-
-All numbers come from the official kit (`float_runtime.train_adapter`, `telegraph-wasm-baseline`) on a Colab Tesla T4, 28 Nov 2026. Base `lytang/MiniCheck-DeBERTa-v3-Large` @ `2f2d01a5`; LoRA rank 8, alpha 16, dropout 0.1; 3 epochs; lr 1e-4; max_length 512; batch 1 × grad_accum 16; 788,482 trainable parameters.
-
-### Dataset gate (kit check on the training file)
-
-| | v2 data | **v3 data** |
-|---|---|---|
-| Verdict | FAIL | **PASS** |
-| Length shortcut ("pick the shorter answer") | 67.2% | **50.3%** |
-| Surface probe (50% = no tell) | 64.0% | 62.1% |
-| Held-out leak | 3.3% | 4.7% |
-| Mean length, chosen / rejected | 268 / 282 | 280 / 276 |
-
-### Accuracy
-
-| Test | v2 | **v3** |
-|---|---|---|
-| Kit's random held-out split (same clause families) | 0.8667 (26/30), CI 0.70–0.95 | **0.8372 (36/43), CI 0.70–0.92** |
-| Shorter-answer baseline on that split | 0.5667 | 0.5581 |
-| **Cross-family:** `data/val_v2.jsonl`, 50 pairs from 10 clause families never seen in training | 0.78 (39/50), CI 0.65–0.87 | 0.76 (38/50), CI 0.63–0.86 |
-| … pairs where the rejected answer is **shorter** (16) | 0.5625 (9/16) | **0.625 (10/16)** |
-| … pairs where the rejected answer is longer (34) | 0.8824 (30/34) | 0.8235 (28/34) |
-
-CI = 95% Wilson interval. The cross-family numbers were produced with the kit's own `evaluate()`, loading each saved adapter onto the pinned base.
-
-**Why v3 is the registered version.** The two adapters are level overall. v2 was trained on data with a length bias and does best only when the wrong answer happens to be longer (a 32-point gap between the two subsets). v3 was trained on length-balanced data, passes the gate without a skip flag, and its gap is 20 points.
-
-**Limitations.**
-
-- The cross-family set itself has a length skew: the rejected answer is longer in 68% of it, giving a length baseline of 0.70 under the kit's tie rule. On that set neither adapter clears the kit's "baseline + 0.10" bar, so cross-family generalisation is the main open weakness.
-- Every test set here is small, so read each result through its interval.
-- All data is template-generated by one author.
-
-**Next.** Write more clause families and clause wording, and add a length-balanced cross-family test set.
-
-### Deployment checks (Google Cloud VM, 28 Nov 2026)
-
-- **v3:** `adapterbuild lora --score` stage1 true, scored twice with identical bits (`0xc02b887a`), Keccak `0xca0ab581…bba74`. The public `/v3/runnable` endpoint returned `3214843303` on repeated requests and reported matching adapter, foundation and tokenizer hashes.
-- **v2:** the same checks passed, with Keccak `0x366ed467…cc5a7` and score `3214879896`.
-
-### Cross-test on another team's live miner (3 Dec)
-
-Praman Desk's Miner #6314 sent 8 live `CONTRACT_OBLIGATION_AUDIT_GENERAL` answers. Each was paired with a one-error copy and scored by evaluator 308 on the live endpoint. **Result: 3 of 8** pairs ranked correctly. The adapter caught a large invented-facts error but was close to indifferent to single-number or single-party edits in the miner's output format. Pipeline check on the 50 unseen-family pairs reproduced the kit's 38/50. Full table, method and limits: [`data/crosstest/RESULTS.md`](data/crosstest/RESULTS.md).
+- One Google Cloud e2-standard-4 VM (europe-west2) runs Caddy plus the app, the miner and adapterexec v4. All of it stays online through judging.
+- Walkthrough videos: `media/`. They were rendered from HTML motion scenes (`media/film-src/`), with real app UI re-rendered at 2× from real run data, an ElevenLabs voiceover, and ElevenLabs sound and music.
+- Wallet (testnet): `0xeC598CcD98291c77471291061b55c7ccc1f22Ab3`, the author of the adapters, miner and eval material.

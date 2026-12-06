@@ -1,0 +1,39 @@
+
+:root{--ink:#07080b;--ink2:#0f1116;--card:#14171d;--line:#262b34;--paper:#f2efe8;--dim:#8a909b;--acc:#ff5b1f;--ok:#e9f5ec}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--ink)}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;font-family:'Inter Display','Inter',sans-serif;color:var(--paper)}
+.scene{position:absolute;inset:0}
+.abs{position:absolute;left:50%;top:50%;will-change:transform}
+.mono{font-family:'Liberation Mono','DejaVu Sans Mono',monospace}
+#bg{position:absolute;inset:-200px;background:
+ radial-gradient(1200px 700px at 50% 45%, #12151c 0%, var(--ink) 70%);}
+#grid{position:absolute;inset:-120px;opacity:.22;background-image:linear-gradient(#ffffff0d 1px,transparent 1px),linear-gradient(90deg,#ffffff0d 1px,transparent 1px);background-size:80px 80px}
+#grain{position:absolute;inset:0;opacity:.06;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>")}
+.h{font-weight:800;letter-spacing:-.035em;line-height:.95;white-space:nowrap;text-align:center}
+.s{font-weight:500;color:var(--dim);font-size:34px;white-space:nowrap;text-align:center;letter-spacing:-.01em}
+.acc{color:var(--acc)}
+.chip{width:560px;height:168px;border-radius:30px;background:linear-gradient(180deg,#1c2028,#101217);border:1px solid #2e333d;box-shadow:0 40px 90px #000a,inset 0 1px 0 #ffffff14;padding:26px 34px 0 52px;overflow:hidden}
+.chip:before{content:'';position:absolute;left:0;top:0;bottom:0;width:12px;background:var(--acc)}
+.chip .lab{font:600 22px 'Liberation Mono',monospace;letter-spacing:.18em;color:var(--dim)}
+.chip .amt{white-space:nowrap;font-weight:800;font-size:78px;letter-spacing:-.03em;margin-top:2px}
+.gate{width:26px;height:420px;border-radius:13px;background:var(--acc);box-shadow:0 0 60px #ff5b1f88}
+.eye{width:150px;height:150px;border-radius:50%;border:5px solid var(--paper);background:#0b0d11}
+.eye .pupil{position:absolute;left:50%;top:50%;width:46px;height:46px;border-radius:50%;background:var(--paper);transform:translate(-50%,-50%)}
+.eyelab{font-weight:700;font-size:26px;white-space:nowrap;text-align:center}
+.eyelab small{display:block;font:500 20px 'Liberation Mono',monospace;color:var(--dim);margin-top:6px}
+.coin{width:58px;height:58px;border-radius:50%;background:var(--paper);color:var(--ink);font:800 17px 'Inter',sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px #0008}
+.ui{border-radius:22px;box-shadow:0 50px 120px #000c,0 0 0 1px #ffffff10}
+.tape{width:760px;background:var(--paper);color:#16181d;border-radius:6px 6px 0 0;padding:26px 34px;font:600 21px/1.75 'Liberation Mono',monospace;overflow:hidden;box-shadow:0 40px 90px #000b}
+.tape b{font-family:'Inter';font-weight:800}
+.stamp{font-weight:900;font-size:120px;letter-spacing:-.02em;color:var(--acc);border:10px solid var(--acc);border-radius:22px;padding:6px 34px;white-space:nowrap}
+#cap{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);font:500 30px 'Inter',sans-serif;color:#d9d6cf;white-space:nowrap;text-shadow:0 2px 12px #000;letter-spacing:-.005em}
+.badge{font:600 22px 'Liberation Mono',monospace;color:var(--dim);letter-spacing:.14em;white-space:nowrap}
+
+.rec{width:980px;background:#0d0f14;border:1px solid #2a2f39;border-radius:20px;padding:34px 40px;font:500 27px/1.7 'Liberation Mono',monospace;color:#c9cdd4;box-shadow:0 50px 120px #000c;white-space:pre}
+.rec .k{color:#7e8592}.rec .v{color:var(--paper)}.rec .a{color:var(--acc);font-weight:700}
+.pill{display:inline-block;padding:10px 26px;border-radius:999px;border:2px solid var(--line);font:700 30px 'Inter';white-space:nowrap}
+.card2{width:900px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px 36px;box-shadow:0 50px 120px #000c}
+.card2 .q{font:500 28px/1.45 'Inter';color:#d9dde4}
+.card2 .lbl{font:700 20px 'Liberation Mono',monospace;letter-spacing:.14em;margin-bottom:12px}
+.bar{height:56px;border-radius:12px;background:#2a2f39}
