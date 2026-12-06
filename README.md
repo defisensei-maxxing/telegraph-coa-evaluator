@@ -2,14 +2,17 @@
 
 **Telegraph Hackathon Season II** · Mission **04 Legal** · Intent family `CONTRACT_OBLIGATION_AUDIT` · Telegraph testnet (Ethereum Sepolia). Nothing here is a mainnet or production claim.
 
+
+**▶ All four demos play in the browser:** https://34-39-1-153.sslip.io/files/demos/
+
 The products share one repository but are **separate entries**, each with its own demo, evidence and walkthrough video:
 
 | # | Product | Track | Status (6 Dec 2026) | Video |
 |---|---|---|---|---|
-| 1 | [**Release Check**](#1-release-check-track-01-apps): checks a contract before money moves | 01 Apps | **Live**, 16 paid runs and 32 Telegraph receipts on Sun 6 Dec | [`media/Release_Check_Walkthrough.mp4`](media/Release_Check_Walkthrough.mp4) (2:24) |
-| 2 | [**Miner #6351**](#2-miner-6351-track-02-miners): specialist contract auditor | 02 Miners | **Approved** (4/5), active, routable, paid | [`media/V2_Miner_6351.mp4`](media/V2_Miner_6351.mp4) (2:15) |
-| 3 | [**Eval material**](#3-eval-material-track-03-evaluators): 40 hard contract-audit pairs | 03 Evaluators | **40/40 accepted**, 0 rejected | [`media/V3_Eval_Material.mp4`](media/V3_Eval_Material.mp4) (2:08) |
-| 4 | [**Adapter #806**](#4-adapter-806-track-03-evaluators): judge for contract audits | 03 Evaluators | Node test 28/29 (96.6%), rejected by the 2-pair margin | [`media/V4_Adapter_806.mp4`](media/V4_Adapter_806.mp4) (2:03) |
+| 1 | [**Release Check**](#1-release-check-track-01-apps): checks a contract before money moves | 01 Apps | **Live**, 16 paid runs and 32 Telegraph receipts on Sun 6 Dec | [▶ watch](https://34-39-1-153.sslip.io/files/demos/#release-check) (2:24) |
+| 2 | [**Miner #6351**](#2-miner-6351-track-02-miners): specialist contract auditor | 02 Miners | **Approved** (4/5), active, routable, paid | [▶ watch](https://34-39-1-153.sslip.io/files/demos/#miner-6351) (2:15) |
+| 3 | [**Eval material**](#3-eval-material-track-03-evaluators): 40 hard contract-audit pairs | 03 Evaluators | **40/40 accepted**, 0 rejected | [▶ watch](https://34-39-1-153.sslip.io/files/demos/#eval-material) (2:08) |
+| 4 | [**Adapter #806**](#4-adapter-806-track-03-evaluators): judge for contract audits | 03 Evaluators | Node test 28/29 (96.6%), rejected by the 2-pair margin | [▶ watch](https://34-39-1-153.sslip.io/files/demos/#adapter-806) (2:03) |
 
 How they work together: Release Check **buys** answers from Telegraph miners, including #6351. #6351 **sells** answers. The eval material and adapter #806 are the **scoring** side that decides which answers are good. Every figure below comes from the node, the app log or a script in this repo.
 
@@ -17,7 +20,7 @@ How they work together: Release Check **buys** answers from Telegraph miners, in
 
 ## 1. Release Check (Track 01 Apps)
 
-**Live app:** https://34-39-1-153.sslip.io/app · **Code:** [`app/`](app/) · **Video:** [`media/V1_Release_Check.mp4`](media/V1_Release_Check.mp4)
+**Live app:** https://34-39-1-153.sslip.io/app · **Code:** [`app/`](app/) · **Video:** [▶ watch](https://34-39-1-153.sslip.io/files/demos/#release-check)
 
 **The problem.** Escrow and milestone payments are often released on one reviewer's word, increasingly an AI's. One wrong answer and the money leaves too early.
 
@@ -50,7 +53,7 @@ How they work together: Release Check **buys** answers from Telegraph miners, in
 
 ## 2. Miner #6351 (Track 02 Miners)
 
-**Endpoint:** `https://34-39-1-153.sslip.io/miner/contract-audit` · **Code:** [`miner/`](miner/) · **Spec:** [`miner/miner.yaml`](miner/miner.yaml) · **Video:** [`media/V2_Miner_6351.mp4`](media/V2_Miner_6351.mp4)
+**Endpoint:** `https://34-39-1-153.sslip.io/miner/contract-audit` · **Code:** [`miner/`](miner/) · **Spec:** [`miner/miner.yaml`](miner/miner.yaml) · **Video:** [▶ watch](https://34-39-1-153.sslip.io/files/demos/#miner-6351)
 
 *Sensei Contract Obligation Auditor*, serving `CONTRACT_OBLIGATION_AUDIT_GENERAL` at a minimum price of 0.01 USDC.
 
@@ -73,7 +76,7 @@ Clause-only questions get a full clause audit (duties, rights, prohibitions, dea
 
 ## 3. Eval material (Track 03 Evaluators)
 
-**Data:** [`data/evalpool/coa_hard_v1.jsonl`](data/evalpool/coa_hard_v1.jsonl) · **Generator:** [`scripts/gen_evalpool.py`](scripts/gen_evalpool.py) · **Upload:** [`deploy/evalpool_submit.sh`](deploy/evalpool_submit.sh) · **Video:** [`media/V3_Eval_Material.mp4`](media/V3_Eval_Material.mp4)
+**Data:** [`data/evalpool/coa_hard_v1.jsonl`](data/evalpool/coa_hard_v1.jsonl) · **Generator:** [`scripts/gen_evalpool.py`](scripts/gen_evalpool.py) · **Upload:** [`deploy/evalpool_submit.sh`](deploy/evalpool_submit.sh) · **Video:** [▶ watch](https://34-39-1-153.sslip.io/files/demos/#eval-material)
 
 **Why.** The node's own adapter test (epoch 126) showed the base model scoring **29/29** on the current pool. The pool is too easy to tell good judges from bad ones.
 
@@ -87,7 +90,7 @@ Clause-only questions get a full clause audit (duties, rights, prohibitions, dea
 
 ## 4. Adapter #806 (Track 03 Evaluators)
 
-**Runnable:** `https://34-39-1-153.sslip.io/v4/runnable` · **File:** `https://34-39-1-153.sslip.io/files/v4/CONTRACT_OBLIGATION_AUDIT.safetensors` · **Video:** [`media/V4_Adapter_806.mp4`](media/V4_Adapter_806.mp4)
+**Runnable:** `https://34-39-1-153.sslip.io/v4/runnable` · **File:** `https://34-39-1-153.sslip.io/files/v4/CONTRACT_OBLIGATION_AUDIT.safetensors` · **Video:** [▶ watch](https://34-39-1-153.sslip.io/files/demos/#adapter-806)
 
 A LoRA judgment adapter for the family `CONTRACT_OBLIGATION_AUDIT`, trained on Telegraph's new fine-tuned foundation `ec915083…b726` (717 training rows; [`scripts/build_v4.py`](scripts/build_v4.py)).
 
