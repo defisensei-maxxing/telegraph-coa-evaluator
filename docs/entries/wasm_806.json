@@ -16,8 +16,9 @@
     "version": "v4",
     "baseline": "Foundation alone (ec915083): 54% / 58% on our 50 held-out pairs (no ref / with ref) vs v4 78% / 92%; node epoch 126: foundation 29/29, v4 28/29."
   },
-  "demoUrl": "https://github.com/defisensei-maxxing/telegraph-coa-evaluator/blob/main/media/V4_Adapter_806.mp4",
+  "demoUrl": "https://34-39-1-153.sslip.io/files/demos/adapter-806.mp4",
   "contentLinks": [
-    "https://x.com/defisensei7/status/2129651371183931437"
+    "https://x.com/defisensei7/status/2129651371183931437",
+    "https://34-39-1-153.sslip.io/files/demos/"
   ]
 }

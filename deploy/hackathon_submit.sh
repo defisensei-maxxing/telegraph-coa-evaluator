@@ -34,11 +34,12 @@ if [ "$TRACK" = EVAL ]; then
   [ -n "${SKIP:-}" ] && HASHES=$(echo "$HASHES" | tail -n +$((SKIP+1)))
   EP=$API/hackathon/signed/eval-submissions
 else HASHES=$ITEM; EP=$API/hackathon/signed/submissions; fi
-echo "--- example signed message ---"; msg submit "$TRACK" "$(echo "$HASHES" | head -1)"; echo
+ACT=submit; METHOD=POST; if [ -n "${EDIT_ID:-}" ]; then ACT=edit; METHOD=PATCH; EP=$API/hackathon/signed/submissions/$EDIT_ID; fi
+echo "--- example signed message ---"; msg $ACT "$TRACK" "$(echo "$HASHES" | head -1)"; echo
 read -rp "Type SUBMIT to send: " OK; [ "$OK" = SUBMIT ] || { echo "Cancelled. Nothing sent."; exit 0; }
 n=0; for H in $HASHES; do
-  M=$(msg submit "$TRACK" "$H"); S=$(cast wallet sign --private-key "$KEY" "$M")
-  R=$(curl -sS -w ' HTTP%{http_code}' -X POST "$EP" -H 'Content-Type: application/json' -d "$(body "$TMP" "$M" "$S")")
+  M=$(msg $ACT "$TRACK" "$H"); S=$(cast wallet sign --private-key "$KEY" "$M")
+  R=$(curl -sS -w ' HTTP%{http_code}' -X $METHOD "$EP" -H 'Content-Type: application/json' -d "$(body "$TMP" "$M" "$S")")
   n=$((n+1)); echo "[$n] $H -> ${R:0:300}"; sleep 1
   if [ $n = 1 ] && ! echo "$R" | grep -q 'HTTP2'; then echo "First entry failed; stopping so nothing else is sent."; break; fi
 done
