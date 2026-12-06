@@ -9,6 +9,6 @@ for line in urllib.request.urlopen(src).read().decode().splitlines():
                                  headers={"Content-Type": "application/json"})
     try: r = json.loads(urllib.request.urlopen(req, timeout=300).read())
     except Exception as e: print(f"{case['name']:28s} ERROR {e}"); continue
-    au = " | ".join(f"{a.get('miner_id')}:{a.get('verdict')}:" + (f"epoch {a['receipt'].get('epoch')}" if a.get('receipt') else f"no receipt ({(a.get('error') or '')[:40]})")
+    au = " | ".join(f"{a.get('miner_id')}:{a.get('verdict')}:" + (f"epoch {a['receipt'].get('epoch_id')}" if a.get('receipt') else f"no receipt ({(a.get('error') or '')[:40]})")
                     for a in r.get("audits", []))
     print(f"{case['name']:28s} {r.get('decision'):8s} spent={r.get('spent_uusdc')} {r.get('seconds')}s  [{au}]", flush=True)
