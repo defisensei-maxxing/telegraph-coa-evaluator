@@ -6,10 +6,10 @@ The products share one repository but are **separate entries**, each with its ow
 
 | # | Product | Track | Status (6 Dec 2026) | Video |
 |---|---|---|---|---|
-| 1 | [**Release Check**](#1-release-check-track-01-apps): checks a contract before money moves | 01 Apps | **Live**, 16 paid runs and 32 Telegraph receipts on Sun 6 Dec | [`media/V1_Release_Check.mp4`](media/V1_Release_Check.mp4) |
-| 2 | [**Miner #6351**](#2-miner-6351-track-02-miners): specialist contract auditor | 02 Miners | **Approved** (4/5), active, routable, paid | [`media/V2_Miner_6351.mp4`](media/V2_Miner_6351.mp4) |
-| 3 | [**Eval material**](#3-eval-material-track-03-evaluators): 40 hard contract-audit pairs | 03 Evaluators | **40/40 accepted**, 0 rejected | [`media/V3_Eval_Material.mp4`](media/V3_Eval_Material.mp4) |
-| 4 | [**Adapter #806**](#4-adapter-806-track-03-evaluators): judge for contract audits | 03 Evaluators | Node test 28/29 (96.6%), rejected by the 2-pair margin | [`media/V4_Adapter_806.mp4`](media/V4_Adapter_806.mp4) |
+| 1 | [**Release Check**](#1-release-check-track-01-apps): checks a contract before money moves | 01 Apps | **Live**, 16 paid runs and 32 Telegraph receipts on Sun 6 Dec | [`media/Release_Check_Walkthrough.mp4`](media/Release_Check_Walkthrough.mp4) (2:24) |
+| 2 | [**Miner #6351**](#2-miner-6351-track-02-miners): specialist contract auditor | 02 Miners | **Approved** (4/5), active, routable, paid | [`media/V2_Miner_6351.mp4`](media/V2_Miner_6351.mp4) (2:15) |
+| 3 | [**Eval material**](#3-eval-material-track-03-evaluators): 40 hard contract-audit pairs | 03 Evaluators | **40/40 accepted**, 0 rejected | [`media/V3_Eval_Material.mp4`](media/V3_Eval_Material.mp4) (2:08) |
+| 4 | [**Adapter #806**](#4-adapter-806-track-03-evaluators): judge for contract audits | 03 Evaluators | Node test 28/29 (96.6%), rejected by the 2-pair margin | [`media/V4_Adapter_806.mp4`](media/V4_Adapter_806.mp4) (2:03) |
 
 How they work together: Release Check **buys** answers from Telegraph miners, including #6351. #6351 **sells** answers. The eval material and adapter #806 are the **scoring** side that decides which answers are good. Every figure below comes from the node, the app log or a script in this repo.
 
@@ -65,7 +65,7 @@ Clause-only questions get a full clause audit (duties, rights, prohibitions, dea
 
 **Validation, the honest path.** The first two attempts scored **2/5**: most of the node's real questions carry no contract text, and the engine returned an empty "Unclear". We read the logged questions, rebuilt the engine, and it was **approved on 5 Dec 2026 at 22:03:33 UTC, passing 4 of 5 graded questions** (3 needed). It is active and routable. Live record: https://devnode.telegraphprotocol.com/api/miners/6351/validation
 
-**Paid traffic.** It gave the second opinion in all **16** Release Check runs on 6 Dec (epoch 130 receipts). The first sample run exposed **4 wrong answers**: a quantity shortfall, an LD clause worded "of the contract price per day", a measured-uptime SLA, and a "no report has been submitted" status. All were fixed and redeployed, and the re-run scored **6/6**. Regression suite: **320/320** verdicts on generated scenarios ([`miner/test_engine.py`](miner/test_engine.py)).
+**Paid traffic.** It gave the second opinion in all **16** Release Check runs on 6 Dec (epoch 130 receipts). The first sample run exposed **4 wrong answers**: a quantity shortfall, an LD clause worded "of the contract price per day", a measured-uptime SLA, and a "no report has been submitted" status. All were fixed and redeployed, and the re-run scored **6/6**. On 6 Dec a live test found that liquidated damages ignored a grace period (17 days late with a 5-day grace returned 17 chargeable days, not 12); fixed in `879ea2f` and redeployed the same evening. Regression suite: **320/320** verdicts on generated scenarios ([`miner/test_engine.py`](miner/test_engine.py)).
 
 **Run it:** `deploy/miner_setup.sh <ref>` (systemd + Caddy), `deploy/register_miner.sh`, `deploy/update_miner.sh`.
 
