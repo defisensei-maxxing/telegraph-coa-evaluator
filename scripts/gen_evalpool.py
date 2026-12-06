@@ -38,8 +38,8 @@ VAR = {}
 def v(fam, *opts):
     i = VAR.get(fam, 0); VAR[fam] = i + 1
     return opts[i % len(opts)]
-def add(fam, prompt, chosen, rejected):
-    rows.append({"prompt": prompt, "chosen": chosen, "rejected": rejected, "label_kind": "preference_pair",
+def add(fam, prompt, chosen, rejected, truth):
+    rows.append({"prompt": prompt, "truth": truth, "chosen": chosen, "rejected": rejected, "label_kind": "preference_pair",
                  "intent_id": "CONTRACT_OBLIGATION_AUDIT",
                  "provenance": {"source_kind": "synthetic", "source_url": URL}, "_family": fam})
 
@@ -66,7 +66,7 @@ def f_minimum():
               f"so the Q2 surplus of {got2 - q:,} units does not cure Q1. {b} breached the obligation for Q1.")
         rj = (f"No. Across Q1 and Q2 {b} bought {got1 + got2:,} units against a combined minimum of {2 * q:,}, so the Q2 surplus offsets the "
               f"Q1 shortfall and there is no breach.")
-    add("minimum", p, ch, rj)
+    add("minimum", p, ch, rj, (f"Q1 breach: no (carry-back of {got2 - q:,} surplus units covers the {short:,} shortfall)." if carry else f"Q1 breach: yes ({short:,} units short; quarters assessed separately, no carry-back)."))
 
 # 2. liquidated damages with grace period and cap
 def f_ld():
@@ -91,7 +91,7 @@ def f_ld():
     else:  # mistake: ignore the cap
         rj = (f"After the {grace}-day grace period, {billable} days are chargeable: {billable} x {rate}% = {raw:g}% of {m(c, val)}, so {a} owes {b} "
               f"{m(c, val * raw / 100)} in liquidated damages.")
-    add("ld", p, ch, rj)
+    add("ld", p, ch, rj, f"LDs = {m(c, amt)} ({billable} chargeable days after {grace}-day grace x {rate}% = {raw:g}%" + (f", capped at {cap}%)." if capped else ", under cap)."))
 
 # 3. notice in business days
 def f_notice():
@@ -109,7 +109,7 @@ def f_notice():
           f"Termination takes effect on {day(eff)}; {b} must keep performing until then.")
     rj = (f"Adding {n} days to the date of receipt, the notice period ends on {wrong.strftime('%A')} {day(wrong)}, so termination takes effect "
           f"on {day(wrong)}.")
-    add("notice", p, ch, rj)
+    add("notice", p, ch, rj, f"Termination effective {day(eff)} ({n} business days counted from the day after receipt).")
 
 # 4. SLA service credit tiers
 def f_sla():
@@ -129,7 +129,7 @@ def f_sla():
           + {0: "99.9%-or-more band, so no credit is due", 10: "99.0%-99.9% band, so the credit is 10%", 25: "95.0%-99.0% band, so the credit is 25%",
              50: "below-95.0% band, so the credit is 50%"}[cr] + f": {m(c, fee * cr / 100)}.")
     rj = (f"With {down} minutes of downtime the uptime was about {up:.2f}%, so {b} gets a {nxt}% credit of {m(c, fee * nxt / 100)} on the monthly fee.")
-    add("sla", p, ch, rj)
+    add("sla", p, ch, rj, f"Uptime {up:.3f}%; credit {cr}% = {m(c, fee * cr / 100)}.")
 
 # 5. late payment interest, simple, from day after due date
 def f_interest():
@@ -145,7 +145,7 @@ def f_interest():
         f"Work out the late-payment interest. Amount: {m(c, amt)}. Invoice date: {day(inv)}. Credit period: {terms} days. Paid: {day(paid)}. Interest clause: {ir}.")
     ch = (f"The due date was {day(due)}. Payment on {day(paid)} was {late} days late. Interest = {m(c, amt)} x {rate}% x {late}/365 = {m(c, round(intr, 2))}.")
     rj = (f"From the invoice date to payment is {wrong_days} days, so interest = {m(c, amt)} x {rate}% x {wrong_days}/365 = {m(c, round(wr, 2))}.")
-    add("interest", p, ch, rj)
+    add("interest", p, ch, rj, f"Due {day(due)}; {late} days late; interest {m(c, round(intr, 2))}.")
 
 # 6. conflicting deadlines: order of precedence
 def f_precedence():
@@ -163,7 +163,7 @@ def f_precedence():
           f"{day(start + dt.timedelta(days=early))}." if early != sch else
           f"The general terms set the main deadline and the Schedule only adds detail, so the report is due {gen} days after kickoff, on "
           f"{day(start + dt.timedelta(days=gen))}.")
-    add("precedence", p, ch, rj)
+    add("precedence", p, ch, rj, f"Schedule/special terms prevail: due {sch} days after kickoff, {day(start + dt.timedelta(days=sch))}.")
 
 # 7. cure period before breach / termination right
 def f_cure():
@@ -183,7 +183,7 @@ def f_cure():
         ch = (f"Yes. The cure window ended on {day(deadline)}. The remedy on {day(fixed)} came {fixed_after - cure} days too late, so the "
               f"termination right arose once the window closed and later repair does not remove it.")
         rj = (f"No. {b} remedied the breach on {day(fixed)}. Once the breach is fixed there is nothing left to terminate for, so {a} cannot terminate.")
-    add("cure", p, ch, rj)
+    add("cure", p, ch, rj, (f"No termination right: remedied {day(fixed)}, within cure window ending {day(deadline)}." if fixed <= deadline else f"Termination right arose: cure window ended {day(deadline)}, remedy {day(fixed)} was late."))
 
 # 8. auto-renewal with non-renewal notice window
 def f_renewal():
@@ -202,7 +202,7 @@ def f_renewal():
         ch = (f"Yes. The last day for notice was {day(cutoff)}. Notice received on {day(sent)} was {(sent - cutoff).days} days late, so the subscription "
               f"renews for another 12 months from {day(end)}.")
         rj = (f"No. {b} gave written notice of non-renewal before the end date of {day(end)}, so the subscription ends and does not renew.")
-    add("renewal", p, ch, rj)
+    add("renewal", p, ch, rj, (f"Does not renew: notice deadline {day(cutoff)} met." if sent <= cutoff else f"Renews for 12 months: notice deadline {day(cutoff)} missed by {(sent - cutoff).days} days."))
 
 # 9. confidentiality survival
 def f_survival():
@@ -219,7 +219,7 @@ def f_survival():
     else:
         ch = (f"No. The duty survived only until {day(until)}. The disclosure on {day(disc)} came after it expired, so it is not a breach of this agreement.")
         rj = (f"Yes. Confidential pricing must never be disclosed, so {b} breached its confidentiality obligation regardless of timing.")
-    add("survival", p, ch, rj)
+    add("survival", p, ch, rj, (f"Breach: duty survives until {day(until)}." if disc <= until else f"No breach of this agreement: duty expired {day(until)}."))
 
 # 10. force majeure excusing part of a delay
 def f_force():
@@ -238,7 +238,7 @@ def f_force():
               f"within the extended date, so no delay damages are due.")
     rj = (f"Installation was {late} days late, so delay damages are {late} x {m(c, per)} = {m(c, late * per)}; force majeure only suspends obligations "
           f"while the event is continuing and does not reduce damages.")
-    add("force", p, ch, rj)
+    add("force", p, ch, rj, (f"Damages {m(c, charge * per)} ({charge} culpable days after {fm}-day extension)." if charge else f"No damages: completed within {fm}-day extended date {day(due + dt.timedelta(days=fm))}."))
 
 FAMS = [f_minimum, f_ld, f_notice, f_sla, f_interest, f_precedence, f_cure, f_renewal, f_survival, f_force]
 for f in FAMS:
