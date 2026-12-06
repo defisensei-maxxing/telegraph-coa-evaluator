@@ -28,8 +28,9 @@ case $TRACK in MINER) F=miner_6351.json;; WASM) F=wasm_806.json;; EVAL) F=eval_r
 TMP=$(mktemp); curl -fsSL "$RAW/docs/entries/$F" -o "$TMP"
 echo "--- entry fields ($F) ---"; python3 -m json.tool "$TMP"
 if [ "$TRACK" = EVAL ]; then
-  HASHES=$(curl -fsSL "$NODE/api/evalpool/submissions/mine?submitter=$ADDR&intent_id=CONTRACT_OBLIGATION_AUDIT" | python3 -c 'import json,sys;print("\n".join("0x"+r["row_hash"] for r in json.load(sys.stdin)["rows"] if r["status"] in ("admitted","eligible")))')
+  HASHES=$(curl -fsSL "$NODE/api/evalpool/submissions/mine?submitter=$ADDR&intent_id=CONTRACT_OBLIGATION_AUDIT" | python3 -c 'import json,sys;print("\n".join(("" if __import__("os").environ.get("NOX") else "0x")+r["row_hash"] for r in json.load(sys.stdin)["rows"] if r["status"] in ("admitted","eligible")))')
   echo "--- $(echo "$HASHES" | wc -l) row hashes to submit (one entry each) ---"; echo "$HASHES" | head -3; echo "..."
+  [ -n "${ONLY1:-}" ] && HASHES=$(echo "$HASHES" | head -1)
   EP=$API/hackathon/signed/eval-submissions
 else HASHES=$ITEM; EP=$API/hackathon/signed/submissions; fi
 echo "--- example signed message ---"; msg submit "$TRACK" "$(echo "$HASHES" | head -1)"; echo
