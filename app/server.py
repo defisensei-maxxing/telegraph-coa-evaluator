@@ -16,7 +16,7 @@ from eth_account.messages import encode_defunct
 
 NODE = "https://devnode.telegraphprotocol.com"
 INTENT = "CONTRACT_OBLIGATION_AUDIT_GENERAL"
-SECOND_OPINION = [s.strip() for s in os.environ.get("SECOND_OPINION_MINERS", "6198,6183,6314,6351").split(",") if s.strip()]
+SECOND_OPINION = [s.strip() for s in os.environ.get("SECOND_OPINION_MINERS", "6351,6198,6183,6314").split(",") if s.strip()]
 KEY = open(os.environ.get("AGENT_KEY", "/opt/coa-app/agent.key")).read().strip()
 ACCT = Account.from_key(KEY)
 LOG = os.environ.get("APP_LOG", "/var/log/coa-app/runs.ndjson")
