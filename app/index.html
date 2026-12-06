@@ -23,13 +23,14 @@ a{color:var(--acc)}.small{font-size:13px;color:var(--dim)}
 <h1>Release Check</h1>
 <p class="sub">Paste the contract terms and what actually happened. Release Check buys two independent audits on the Telegraph network, pays for each from its own escrow, and tells you whether to <b>release</b> or <b>hold</b> the payment, with receipts.</p>
 <div class="card">
+<div class="row" style="margin:0 0 10px"><span class="small"><b>1.</b> Try an example, or paste your own contract below:</span>
+<button class="ghost" data-s="0">On time</button>
+<button class="ghost" data-s="1">Late delivery</button>
+<button class="ghost" data-s="2">Damages cap</button></div>
 <textarea id="c" placeholder="e.g. Supplier agrees to deliver 500 units no later than 15 August 2026. Buyer will pay EUR 25,000 within 45 days of delivery. Status as of 1 October 2026: 500 units delivered on 20 August 2026; payment still outstanding."></textarea>
 <div class="row">
-<button id="go">Check before paying</button>
-<button class="ghost" data-s="0">Example: on time</button>
-<button class="ghost" data-s="1">Example: late delivery</button>
-<button class="ghost" data-s="2">Example: damages cap</button>
-<span id="st" class="small"></span>
+<span class="small"><b>2.</b></span> <button id="go">Check before paying &rarr;</button>
+<span id="st" class="small">Buys 2 paid audits on Telegraph (~15 s, 0.02 test USDC)</span>
 </div></div>
 <div id="out"></div>
 <div class="card"><b>Recent checks</b> <span class="small">(live log from this app)</span><div id="runs" class="small" style="margin-top:8px">loading…</div></div>
@@ -54,7 +55,7 @@ function show(run){$("out").innerHTML=`<div class="card"><div class="small">Deci
 <div class="small" style="margin-top:10px">${run.audits.filter(a=>a.receipt).length} paid audits${run.audits.some(a=>a.error)?" (failed calls are not charged)":""} · ${(run.spent_uusdc/1e6).toFixed(2)} test USDC · ${run.seconds}s · payer ${esc(run.payer)}</div></div>`}
 $("go").onclick=async()=>{const c=$("c").value.trim();if(!c)return;$("go").disabled=true;$("st").innerHTML='<span class="spin"></span> buying two audits on Telegraph… (up to ~2 min)';
 try{const r=await fetch("/app/api/check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contract:c})});const j=await r.json();if(j.error)throw new Error(j.error);show(j);loadRuns()}catch(e){$("out").innerHTML=`<div class="card">Error: ${esc(e.message)}</div>`}
-$("go").disabled=false;$("st").textContent=""};
-async function loadRuns(){try{const r=await (await fetch("/app/api/runs")).json();$("runs").innerHTML=r.length?r.map(x=>`${esc(x.t)} · <b class="${x.decision}">${x.decision}</b> · ${x.audits.map(a=>esc(a.verdict||"—")+" (#"+esc(a.miner_id)+")").join(" vs ")} · ${(x.spent_uusdc/1e6).toFixed(2)} USDC`).join("<br>"):"no checks yet"}catch(e){$("runs").textContent="—"}}
+$("go").disabled=false;$("st").textContent="Buys 2 paid audits on Telegraph (~15 s, 0.02 test USDC)";$("out").scrollIntoView({behavior:"smooth",block:"start"})};
+async function loadRuns(){try{const r=await (await fetch("/app/api/runs")).json();$("runs").innerHTML=r.length?r.map(x=>{const old=x.t<"2026-12-06T09:21:00Z";return `<span style="${old?"opacity:.5":""}">${esc(x.t)} · <b class="${x.decision}">${x.decision}</b> · ${x.audits.map(a=>esc(a.verdict||"—")+" (#"+esc(a.miner_id)+")").join(" vs ")} · ${(x.spent_uusdc/1e6).toFixed(2)} USDC${old?" · <i>before miner 6351 fix (09:21 UTC)</i>":""}</span>`}).join("<br>"):"no checks yet"}catch(e){$("runs").textContent="—"}}
 loadRuns();
 </script></body></html>
