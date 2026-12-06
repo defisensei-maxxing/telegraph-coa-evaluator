@@ -88,16 +88,40 @@ def calc_ld(text):
         return dict(verdict="Compliant", obligations=[f"Deliver by {due.isoformat()}: delivered {act.isoformat()}, on time."],
                     summary=f"Delivered on time ({act.isoformat()} vs due {due.isoformat()}); no liquidated damages.", confidence=0.9)
     c, val = max(mon, key=lambda x: x[1])
-    raw = round(days * rate, 4); applied = min(raw, cap); amt = val * applied / 100
+    g = grace_days(text)
+    charged = max(0, days - g)
+    late = f"Deliver by {due.isoformat()}: delivered {act.isoformat()} -> {days} days late."
+    if g and charged == 0:
+        return dict(verdict="Compliant", obligations=[late, f"Grace period: {g} days, so no day of delay is charged."],
+                    summary=f"Delivery was {days} days late, within the {g}-day grace period; no liquidated damages apply.", confidence=0.9)
+    raw = round(charged * rate, 4); applied = min(raw, cap); amt = val * applied / 100
     capnote = f", capped at {cap:g}%" if raw > cap else f", within the {cap:g}% cap"
+    gnote = f" ({days} days late minus the {g}-day grace period)" if g else ""
     extra = ""
     q = re.search(r"(?i)(\d+)\s+conforming\D+(\d+)\s+(?:damaged|defective|non-conforming)", text)
     if q: extra = f" Also: {q.group(2)} units damaged/non-conforming ({q.group(1)} conforming) - a separate quality breach."
-    return dict(verdict="Non-compliant",
-                obligations=[f"Deliver by {due.isoformat()}: delivered {act.isoformat()} -> {days} days late.",
-                             f"Liquidated damages: {days} days x {rate:g}%/day = {raw:g}%{capnote} -> {applied:g}% of {fmt_money(c, val)} = {fmt_money(c, amt)}."],
-                summary=f"Delivery was {days} days late; liquidated damages are {fmt_money(c, amt)} ({applied:g}% of {fmt_money(c, val)}{capnote}).{extra}",
+    obl = [late] + ([f"Grace period: {g} days -> {charged} chargeable days."] if g else []) + \
+          [f"Liquidated damages: {charged} days x {rate:g}%/day = {raw:g}%{capnote} -> {applied:g}% of {fmt_money(c, val)} = {fmt_money(c, amt)}."]
+    return dict(verdict="Non-compliant", obligations=obl,
+                summary=f"Delivery was {days} days late; {charged} chargeable days{gnote}, so liquidated damages are {fmt_money(c, amt)} ({applied:g}% of {fmt_money(c, val)}{capnote}).{extra}",
                 confidence=0.92)
+
+_NUMW = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+         "fourteen": 14, "fifteen": 15, "twenty": 20, "thirty": 30}
+
+def grace_days(text):
+    """Days of delay that are not charged: '5-day grace period', 'grace period of 5 days', 'after the first 5 days of delay'."""
+    n = r"(\d+|" + "|".join(_NUMW) + r")"
+    for pat in (n + r"(?:\s*\(\d+\))?[- ](?:calendar[- ])?days?[- ]grace",
+                r"grace period of\s+" + n + r"(?:\s*\(\d+\))?\s+(?:calendar\s+)?days?",
+                r"grace period\s*(?:\(|:)?\s*" + n + r"\s+days?",
+                r"after (?:the first|an initial)\s+" + n + r"\s+(?:calendar\s+)?days?",
+                r"first\s+" + n + r"\s+days? of (?:delay|lateness)[^.]*?(?:free|not (?:charged|counted)|no damages|exempt)"):
+        m = re.search(r"(?i)" + pat, text)
+        if m:
+            v = m.group(1).lower()
+            return int(v) if v.isdigit() else _NUMW[v]
+    return 0
 
 def calc_sla(text):
     m = re.search(r"(?i)(\d{2}(?:\.\d+)?)\s?%\s*(?:monthly\s*)?(?:uptime|availability)|(?:uptime|availability)[^.%]*?(\d{2}(?:\.\d+)?)\s?%", text)
