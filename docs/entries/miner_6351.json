@@ -1,0 +1,22 @@
+{
+ "contactName": "SENSEI",
+ "contactEmail": "defisensei75@gmail.com",
+ "discordUsername": "defisensei7",
+ "projectName": "Sensei Contract Obligation Auditor (Miner #6351)",
+ "githubUrl": "https://github.com/defisensei-maxxing/telegraph-coa-evaluator",
+ "accessUrl": "https://34-39-1-153.sslip.io/miner/contract-audit",
+ "howToRun": "Ask Telegraph directly: POST /engine/v1/ask/6351 with {\"intent\":\"CONTRACT_OBLIGATION_AUDIT_GENERAL\",\"params\":{\"contract\":\"<terms + what happened>\"}} and pay the 402 escrow challenge. Self-host: deploy/miner_setup.sh <ref> (Python stdlib server + Caddy); engine in miner/engine.py, tests in miner/test_engine.py.",
+ "evidence": "Approved 2026-12-05T22:03:33Z, passed 4 of 5 graded validation questions (needed 3), active and routable: https://devnode.telegraphprotocol.com/api/miners/6351/validation . Paid second opinion in all 16 Release Check runs on 6 Dec 2026 (epoch 130 receipts, e.g. 0x20938fb188b284cb2d41978b7268b56e741bb34312733c1ae7089b0abc95bb55). First sample run exposed 4 wrong answers; fixed, re-run 6/6. Regression 320/320.",
+ "publicSummary": "A specialist contract auditor: reads every obligation and does the legal arithmetic deterministically (late-delivery damages with caps and grace, SLA budgets and measured uptime, minimum purchases per period, notice, interest, quantity shortfalls), with clause audits and reasoned answers for open questions. 0.01 USDC per answer, every verdict with a Telegraph receipt.",
+ "missions": [
+  "legal"
+ ],
+ "details": {
+  "pairs": [
+   "CONTRACT_OBLIGATION_AUDIT_GENERAL"
+  ],
+  "consumption": "Consumed by Release Check (Track 01 app) as its direct second opinion: 16 paid requests on 6 Dec 2026."
+ },
+ "demoUrl": "https://github.com/defisensei-maxxing/telegraph-coa-evaluator/blob/main/media/V2_Miner_6351.mp4",
+ "liveUrl": "https://34-39-1-153.sslip.io/miner/health"
+}
