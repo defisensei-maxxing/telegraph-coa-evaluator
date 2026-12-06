@@ -56,6 +56,9 @@ def split_sents(t):
     return [p.strip() for p in parts if p.strip()]
 
 def split_status(text):
+    m0 = re.search(rf"(?i)\bas (?:of|at)\s+(?:{DATE_RE.pattern})\s*[,:]", text)
+    if m0 and not re.search(r"(?i)\b(status|facts|actual|current status)\b[^:]*:", text[:m0.start()]):
+        return text[:m0.start()], text[m0.start():]
     m = re.search(r"(?i)\b(status|facts|actual|current status|as at|as of)\b[^:]*:", text)
     if m and re.search(r"(?i)as of|as at|status|facts|actual", m.group(0)):
         return text[:m.start()], text[m.start():]
@@ -71,7 +74,7 @@ def as_of(status, text):
 
 # ------------------------------------------------------------------ special calculators
 def calc_ld(text):
-    m = re.search(r"(?i)(\d+(?:\.\d+)?)\s?%\s*(?:of [a-z ]+)?per day[^.]*?(?:capped at|maximum|max(?:imum)?(?: of)?|cap(?:ped)? of|up to)\s*(\d+(?:\.\d+)?)\s?%", text)
+    m = re.search(r"(?i)(\d+(?:\.\d+)?)\s?%\s*(?:of [^.%]*?)?per day[^.]*?(?:capped at|maximum|max(?:imum)?(?: of)?|cap(?:ped)? of|up to)\s*(\d+(?:\.\d+)?)\s?%", text)
     if not m: return None
     rate, cap = float(m.group(1)), float(m.group(2))
     ds = dates_in(text)
@@ -99,6 +102,15 @@ def calc_ld(text):
 def calc_sla(text):
     m = re.search(r"(?i)(\d{2}(?:\.\d+)?)\s?%\s*(?:monthly\s*)?(?:uptime|availability)|(?:uptime|availability)[^.%]*?(\d{2}(?:\.\d+)?)\s?%", text)
     dm = re.search(r"(?i)(\d+(?:\.\d+)?)\s*(?:min(?:ute)?s?)\s*(?:of\s*)?downtime", text)
+    mu = re.search(r"(?i)(?:measured|actual|observed|achieved|recorded)\s+(?:monthly\s+)?(?:uptime|availability)\s+(?:was|of|=|:)?\s*(\d{2}(?:\.\d+)?)\s?%", text)
+    if m and mu and not dm:
+        t = float(m.group(1) or m.group(2)); o = float(mu.group(1))
+        if abs(t - o) > 1e-9:
+            ok = o >= t
+            line = f"Uptime: target {t:g}%, measured {o:g}% -> {'MET' if ok else 'BREACH'}."
+            return dict(verdict="Compliant" if ok else "Non-compliant", obligations=[line],
+                        summary=("SLA met: measured uptime " if ok else "SLA breached: measured uptime ") + f"{o:g}% vs the {t:g}% commitment" + (", so no service credit applies and the full fee is payable." if ok else ", so the service credit applies."),
+                        confidence=0.88)
     if not m or not dm: return None
     t = float(m.group(1) or m.group(2)); down = float(dm.group(1))
     days = 31 if re.search(r"(?i)\b31[- ]day|31d\b", text) else (28 if re.search(r"(?i)\b28[- ]day", text) else 30)
@@ -278,8 +290,27 @@ def audit_general(text):
         return clause_audit(terms, obs, eff)
     lines, counts, over = [], {"met": 0, "met late": 0, "overdue": 0, "pending": 0, "not met": 0}, []
     for i, ob in enumerate(obs, 1):
-        due, basis = due_of(ob, status, eff); st = status_of(ob, status) or ""
-        done = None; neg = re.search(r"(?i)not\s+(yet\s+)?(delivered|provided|paid|submitted|received)|outstanding|missing|unpaid", st)
+        due, basis = due_of(ob, status, eff)
+        if due is None and basis and "anchor date not stated" in basis:
+            due, basis = due_of(ob, status + ". " + terms, eff)
+        st = status_of(ob, status) or ""
+        done = None; neg = re.search(r"(?i)not\s+(yet\s+)?(been\s+)?(delivered|provided|paid|submitted|received|arrived)|\bno\b[^.;]{0,40}\b(?:has|have|was|were)\s+(?:been\s+)?(?:submitted|delivered|paid|received|provided)|outstanding|missing|unpaid", st)
+        qn = re.search(r"(?i)\b(\d[\d,]*)\s+([a-z]{3,})", DATE_RE.sub(" ", ob["text"]))
+        if qn and (qn.group(2).lower()[:3] in ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec") or qn.group(2).lower() in ("days", "day", "business", "hours", "weeks", "months", "years", "calendar", "working")): qn = None
+        if qn and st and not neg:
+            need = int(qn.group(1).replace(",", "")); noun = qn.group(2).lower()[:5]
+            got = re.search(rf"(?i)\b(\d[\d,]*)\s+{noun}", st)
+            if got and 0 < int(got.group(1).replace(",", "")) < need and not money(ob["text"]):
+                have = int(got.group(1).replace(",", ""))
+                tagq = f"SHORT ({have:,} of {need:,} delivered, {need - have:,} missing)"
+                if due and asof and asof > due:
+                    counts["overdue"] += 1; over.append((i, ob, due, (asof - due).days)); tagq += f", deadline passed {(asof - due).days}d ago"
+                else:
+                    counts["not met"] += 1
+                amt = money(ob["text"]); amt_s = f" [{fmt_money(*amt[0])}]" if amt else ""
+                dtxt = f" due {due.isoformat()}" if due else ""
+                lines.append(f"OB-{i}: {ob['raw']}{amt_s}{dtxt} -> {tagq}")
+                continue
         if st and not neg:
             ds = dates_in(st); done = ds[0][2] if ds else None
             if not done and re.search(r"(?i)delivered|paid|provided|submitted", st): done = "undated"
